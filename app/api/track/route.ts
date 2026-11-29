@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveGhnAuth } from "@/lib/ghn-auth";
 import { doTrack, detectCarrier } from "@/lib/tracker";
 
 // POST /api/track  body: { carrier?, tracking_code }
@@ -28,6 +29,40 @@ export async function POST(req: NextRequest) {
   if (!["ghn", "spx"].includes(carrier))
     return NextResponse.json({ error: "Carrier không hợp lệ" }, { status: 400 });
 
-  const result = await doTrack(carrier, code);
-  return NextResponse.json({ result, carrier, code });
+  let auth: { phoneVerify: string; captchaPass: string } | undefined;
+  let ghnVerify: {
+    phoneVerify: string;
+    captchaPass: string;
+    captchaExpiresAt: string;
+  } | undefined;
+
+  if (carrier === "ghn") {
+    const resolved = await resolveGhnAuth({
+      orderCode: code,
+      phone: body.phone,
+      captchaToken: body.captcha_token,
+      phoneVerify: body.phone_verify,
+      captchaPass: body.captcha_pass,
+      captchaExpiresAt: body.captcha_expires_at,
+    });
+    if (!resolved.ok) {
+      return NextResponse.json({
+        result: {
+          ok: false,
+          error: resolved.error,
+          error_code: resolved.error_code,
+        },
+      });
+    }
+    auth = resolved.auth;
+    ghnVerify = resolved.auth;
+  }
+
+  const result = await doTrack(carrier, code, auth);
+  return NextResponse.json({
+    result,
+    carrier,
+    code,
+    ghn_verify: result.ok ? ghnVerify : undefined,
+  });
 }

@@ -12,8 +12,16 @@ CREATE TABLE IF NOT EXISTS trackings (
   is_archived BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   display_id INTEGER,
+  ghn_phone_verify TEXT,
+  ghn_captcha_pass TEXT,
+  ghn_captcha_expires_at TIMESTAMPTZ,
   UNIQUE (user_id, carrier, tracking_code)
 );
+
+-- Database đã tạo trước đó: chạy thêm 3 cột GHN.
+ALTER TABLE trackings ADD COLUMN IF NOT EXISTS ghn_phone_verify TEXT;
+ALTER TABLE trackings ADD COLUMN IF NOT EXISTS ghn_captcha_pass TEXT;
+ALTER TABLE trackings ADD COLUMN IF NOT EXISTS ghn_captcha_expires_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_trackings_user ON trackings (user_id, is_archived);
 CREATE INDEX IF NOT EXISTS idx_trackings_active ON trackings (is_archived, is_delivered, last_checked_at);

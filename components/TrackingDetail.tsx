@@ -1,16 +1,18 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import type { Tracking, TrackResult } from "@/types";
+import { useState, useEffect } from "react";
+import type { Tracking, TrackResult, GhnVerifyPayload } from "@/types";
 import { carrierDisplay } from "@/lib/tracker";
+import { ghnVerifyMode } from "@/lib/ghn-phone";
 import StatusBadge from "./StatusBadge";
 import SpxProgressBar from "./SpxProgressBar";
+import { GhnVerifyPrompt } from "./GhnVerifyFields";
 
 interface Props {
   tracking: Tracking;
   result: TrackResult | null;
   loading?: boolean;
-  onRefresh: () => void;
+  onRefresh: (ghn?: GhnVerifyPayload) => void;
   onDelete: () => void;
   onEditNote: (newNote: string) => void;
   onClose: () => void;
@@ -219,22 +221,20 @@ export default function TrackingDetail({
   const [editingNote, setEditingNote] = useState(false);
   const [noteInput, setNoteInput] = useState(tracking.nickname || "");
   const [copied, setCopied] = useState(false);
-  const autoRefreshed = useRef(false);
 
   const t = tracking;
   const displayId = t.display_id || 0;
   const late = isLateParcelf(t);
   const days = daysSince(t.created_at);
+  const verifyMode = hideActions ? null : ghnVerifyMode(t, result?.error_code);
 
-  // Auto-trigger refresh when panel opens for a parcel with no result yet
+  // Tự tra khi mở đơn. GHN hết phiên thì hiện form, không gọi API trống.
   useEffect(() => {
-    if (!result && !loading && !autoRefreshed.current) {
-      autoRefreshed.current = true;
-      onRefresh();
-    }
-  // only run once on mount
+    if (ghnVerifyMode(tracking)) return;
+    if (result || loading) return;
+    onRefresh();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [tracking.id]);
 
   const handleSaveNote = () => {
     onEditNote(noteInput.trim() === "-" ? "" : noteInput.trim());
@@ -285,7 +285,7 @@ export default function TrackingDetail({
         {!hideActions && (
           <div className="flex items-center gap-2">
             <button
-              onClick={onRefresh}
+              onClick={() => onRefresh()}
               disabled={loading}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
               style={{
@@ -316,6 +316,15 @@ export default function TrackingDetail({
 
       {/* ── Body ───────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+
+        {verifyMode && (
+          <GhnVerifyPrompt
+            mode={verifyMode}
+            message={result?.error}
+            loading={loading}
+            onSubmit={onRefresh}
+          />
+        )}
 
         {/* Late parcel warning banner */}
         {late && (
@@ -578,7 +587,7 @@ export default function TrackingDetail({
                   </div>
                 )}
               </>
-            ) : (
+            ) : verifyMode ? null : (
               <div
                 className="rounded-xl p-4"
                 style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.25)" }}
@@ -596,7 +605,7 @@ export default function TrackingDetail({
         )}
 
         {/* No result / initial state */}
-        {!loading && !result && (
+        {!loading && !result && !verifyMode && (
           <div
             className="rounded-xl p-6 text-center"
             style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}

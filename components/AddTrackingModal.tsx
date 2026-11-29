@@ -1,12 +1,18 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import type { Carrier } from "@/types";
+import type { Carrier, GhnVerifyPayload } from "@/types";
+import { GhnPhoneCaptchaFields, ghnFieldsReady } from "./GhnVerifyFields";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onAdd: (carrier: Carrier, code: string, nickname: string) => Promise<void>;
+  onAdd: (
+    carrier: Carrier,
+    code: string,
+    nickname: string,
+    ghn?: GhnVerifyPayload,
+  ) => Promise<boolean>;
   loading?: boolean;
 }
 
@@ -15,13 +21,20 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
   const [code, setCode] = useState("");
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
+  const [phone, setPhone] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [widgetKey, setWidgetKey] = useState(0);
   const [clipboardSuggestion, setClipboardSuggestion] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const ghnReady = carrier !== "ghn" || ghnFieldsReady(true, phone, captchaToken);
 
   useEffect(() => {
     if (open) {
       setCode("");
       setNickname("");
+      setPhone("");
+      setCaptchaToken("");
+      setWidgetKey((key) => key + 1);
       setError("");
       setClipboardSuggestion(null);
       setTimeout(() => inputRef.current?.focus(), 100);
@@ -53,8 +66,21 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
       setError("Mã vận đơn phải từ 5–40 ký tự");
       return;
     }
+    if (carrier === "ghn" && !ghnReady) {
+      setError("Nhập số điện thoại trên đơn và hoàn tất xác minh GHN");
+      return;
+    }
     setError("");
-    await onAdd(carrier, trimmed, nickname.trim());
+    const ok = await onAdd(
+      carrier,
+      trimmed,
+      nickname.trim(),
+      carrier === "ghn" ? { phone, captchaToken } : undefined,
+    );
+    if (!ok) {
+      setCaptchaToken("");
+      setWidgetKey((key) => key + 1);
+    }
   }
 
   if (!open) return null;
@@ -68,7 +94,7 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden slide-in-up sm:fade-in-scale"
+      <div className="relative w-full max-w-md rounded-2xl border shadow-2xl slide-in-up sm:fade-in-scale max-h-[92vh] overflow-y-auto"
         style={{ background: "var(--color-surface)", borderColor: "var(--color-border)", boxShadow: "var(--shadow-modal)" }}>
         {/* Header */}
         <div className="flex items-center justify-between p-5 shrink-0" style={{ borderBottom: "1px solid var(--color-border)" }}>
@@ -150,6 +176,16 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
             {error && <p className="text-xs mt-1.5" style={{ color: "var(--color-accent-red)" }}>⚠️ {error}</p>}
           </div>
 
+          {carrier === "ghn" && (
+            <GhnPhoneCaptchaFields
+              phone={phone}
+              onPhoneChange={setPhone}
+              onToken={setCaptchaToken}
+              resetKey={widgetKey}
+              showPhone
+            />
+          )}
+
           {/* Nickname input */}
           <div>
             <label className="text-xs font-medium uppercase tracking-wider mb-2 block" style={{ color: "var(--color-muted)" }}>
@@ -180,7 +216,7 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
             </button>
             <button
               type="submit"
-              disabled={loading || !code.trim()}
+              disabled={loading || !code.trim() || !ghnReady}
               className="flex-1 py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40"
               style={{ background: "var(--color-accent-blue)", color: "#fff" }}
             >

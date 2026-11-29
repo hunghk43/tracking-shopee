@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase";
-import { dbGetToCheck, dbUpdateStatus, dbMarkChecked } from "@/lib/db";
+import {
+  dbGetToCheck,
+  dbUpdateStatus,
+  dbMarkChecked,
+  dbClearGhnCaptcha,
+  dbClearGhnPhone,
+} from "@/lib/db";
 import { doTrack } from "@/lib/tracker";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -91,10 +97,25 @@ export async function GET(req: NextRequest) {
 
   for (const t of items) {
     try {
-      const result = await doTrack(t.carrier, t.tracking_code);
+      const result = await doTrack(
+        t.carrier,
+        t.tracking_code,
+        t.carrier === "ghn"
+          ? {
+              phoneVerify: t.ghn_phone_verify || "",
+              captchaPass: t.ghn_captcha_pass || "",
+            }
+          : undefined,
+      );
 
       if (!result.ok) {
-        await dbMarkChecked(sb, t.id);
+        if (result.error_code === "CAPTCHA_PASS_REQUIRED") {
+          await dbClearGhnCaptcha(sb, t.id);
+        } else if (result.error_code === "PHONE_VERIFY_FAIL") {
+          await dbClearGhnPhone(sb, t.id);
+        } else {
+          await dbMarkChecked(sb, t.id);
+        }
         continue;
       }
 

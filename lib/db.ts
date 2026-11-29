@@ -139,7 +139,77 @@ export async function dbListUser(
   if (!includeArchived) query = query.eq("is_archived", false);
 
   const { data } = await query;
-  return (data as Tracking[]) || [];
+  return ((data as Tracking[]) || []).map(stripTrackingSecrets);
+}
+
+/** Bỏ captcha_pass trước khi trả đơn cho trình duyệt. */
+export function stripTrackingSecrets(tracking: Tracking): Tracking {
+  return { ...tracking, ghn_captcha_pass: null };
+}
+
+export async function dbFindByCode(
+  sb: SupabaseClient,
+  userId: string,
+  carrier: string,
+  code: string,
+): Promise<Tracking | null> {
+  const { data } = await sb
+    .from("trackings")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("carrier", carrier)
+    .eq("tracking_code", code)
+    .maybeSingle();
+  return (data as Tracking) || null;
+}
+
+export async function dbSaveGhnVerify(
+  sb: SupabaseClient,
+  id: string,
+  phoneVerify: string,
+  captchaPass: string,
+  captchaExpiresAt: string,
+): Promise<string | null> {
+  const { error } = await sb
+    .from("trackings")
+    .update({
+      ghn_phone_verify: phoneVerify,
+      ghn_captcha_pass: captchaPass,
+      ghn_captcha_expires_at: captchaExpiresAt,
+    })
+    .eq("id", id);
+  if (!error) return null;
+  if ((error.message || "").includes("ghn_")) {
+    return "Cần cập nhật database: chạy ALTER TABLE trong supabase/schema.sql";
+  }
+  return "Không lưu được xác minh GHN";
+}
+
+export async function dbClearGhnCaptcha(
+  sb: SupabaseClient,
+  id: string,
+): Promise<void> {
+  await sb
+    .from("trackings")
+    .update({
+      ghn_captcha_pass: null,
+      ghn_captcha_expires_at: null,
+    })
+    .eq("id", id);
+}
+
+export async function dbClearGhnPhone(
+  sb: SupabaseClient,
+  id: string,
+): Promise<void> {
+  await sb
+    .from("trackings")
+    .update({
+      ghn_phone_verify: null,
+      ghn_captcha_pass: null,
+      ghn_captcha_expires_at: null,
+    })
+    .eq("id", id);
 }
 
 export async function dbUpdateStatus(
@@ -281,37 +351,53 @@ export async function dbAutoArchiveOld(
     .lt("last_checked_at", cutoff);
 }
 
+function isOpenStatus(status: string | null): boolean {
+  const s = (status || "").toLowerCase();
+  return (
+    !s.includes("huỷ") &&
+    !s.includes("hủy") &&
+    !s.includes("cancel") &&
+    !s.includes("hoàn") &&
+    !s.includes("trả về") &&
+    !s.includes("return")
+  );
+}
+
+function byLastChecked(a: Tracking, b: Tracking): number {
+  if (!a.last_checked_at && !b.last_checked_at) return 0;
+  if (!a.last_checked_at) return -1;
+  if (!b.last_checked_at) return 1;
+  return a.last_checked_at.localeCompare(b.last_checked_at);
+}
+
 export async function dbGetToCheck(
   sb: SupabaseClient,
   limit = 50
 ): Promise<Tracking[]> {
-  // Chỉ lấy đơn:
-  // - Chưa archive
-  // - Chưa giao (is_delivered = false)
-  // - Sắp xếp theo last_checked_at tăng dần (đơn lâu chưa check lên trước)
-  //   → đơn mới thêm (last_checked_at = null) được ưu tiên nhất
-  const { data } = await sb
-    .from("trackings")
-    .select("*")
-    .eq("is_archived", false)
-    .eq("is_delivered", false)
-    .order("last_checked_at", { ascending: true, nullsFirst: true })
-    .limit(limit);
+  // Đơn GHN chỉ quét khi còn captcha_pass. Đơn hết hạn không chiếm slot cron.
+  const base = () =>
+    sb
+      .from("trackings")
+      .select("*")
+      .eq("is_archived", false)
+      .eq("is_delivered", false)
+      .order("last_checked_at", { ascending: true, nullsFirst: true })
+      .limit(limit);
 
-  if (!data) return [];
+  const others = await base().neq("carrier", "ghn");
+  const ghn = await base()
+    .eq("carrier", "ghn")
+    .not("ghn_phone_verify", "is", null)
+    .gt("ghn_captcha_expires_at", new Date().toISOString());
 
-  // Lọc thêm bằng JS: bỏ đơn đã hủy/hoàn (không cần check tiếp nữa)
-  return (data as Tracking[]).filter((t) => {
-    const s = (t.last_status || "").toLowerCase();
-    return (
-      !s.includes("huỷ") &&
-      !s.includes("hủy") &&
-      !s.includes("cancel") &&
-      !s.includes("hoàn") &&
-      !s.includes("trả về") &&
-      !s.includes("return")
-    );
-  });
+  if (others.error) console.error("[CRON] Lỗi đọc đơn:", others.error.message);
+  if (ghn.error) console.error("[CRON] Bỏ qua GHN:", ghn.error.message);
+
+  const otherRows = (others.data || []) as Tracking[];
+  const ghnRows = (ghn.error || !ghn.data ? [] : ghn.data) as Tracking[];
+  const rows = [...otherRows, ...ghnRows];
+
+  return rows.filter((t) => isOpenStatus(t.last_status)).sort(byLastChecked).slice(0, limit);
 }
 
 export function dbGetStats(trackings: Tracking[]): TrackingStats {

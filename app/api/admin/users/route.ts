@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase";
-import { dbGetStats } from "@/lib/db";
+import { dbGetStats, stripTrackingSecrets } from "@/lib/db";
 import type { Tracking } from "@/types";
 import { presenceStore } from "@/app/api/presence/route";
 
@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
       trackings_total: userTrackings.length,
       stats,
       last_tracking_active: lastActive,
-      trackings: userTrackings,
+      trackings: userTrackings.map(stripTrackingSecrets),
       // Presence fields
       is_online: isOnline,
       last_seen: presence?.last_seen ?? null,
