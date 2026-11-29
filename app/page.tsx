@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import type { Tracking, TrackingStats, TrackResult, FilterMode, Carrier, GhnVerifyPayload } from "@/types";
+import type { Tracking, TrackingStats, TrackResult, FilterMode, Carrier } from "@/types";
+import { openGhnTracking } from "@/components/GhnVerifyFields";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { isStatusCancelledOrReturned } from "@/lib/tracker";
@@ -260,7 +261,6 @@ export default function HomePage() {
     carrier: Carrier,
     code: string,
     nickname: string,
-    ghn?: GhnVerifyPayload,
   ): Promise<boolean> {
     setAddLoading(true);
     try {
@@ -272,11 +272,6 @@ export default function HomePage() {
           carrier,
           tracking_code: code,
           nickname: nickname || null,
-          phone: ghn?.phone,
-          captcha_token: ghn?.captchaToken,
-          phone_verify: ghn?.phoneVerify,
-          captcha_pass: ghn?.captchaPass,
-          captcha_expires_at: ghn?.captchaExpiresAt,
         }),
       });
       const data = await res.json();
@@ -285,7 +280,7 @@ export default function HomePage() {
         ? addToast("info", "Đã tồn tại", "Mã này đã có (đã khôi phục nếu đã xóa)")
         : addToast("success", `Đã thêm đơn #${data.display_id}`);
       if (data.track_result && data.track_result.ok === false) {
-        addToast("error", "Chưa tra được GHN", data.track_result.error);
+        addToast("error", "Chưa tra được hành trình", data.track_result.error);
       }
       setTrackings(data.trackings || []);
       setStats(data.stats || {});
@@ -348,29 +343,24 @@ export default function HomePage() {
     finally { setBulkDeleteCheckedLoading(false); setShowBulkDeleteConfirm(false); }
   }
 
-  async function handleRefresh(t: Tracking, ghn?: GhnVerifyPayload) {
+  async function handleRefresh(t: Tracking) {
+    if (t.carrier === "ghn") {
+      openGhnTracking(t.tracking_code);
+      return;
+    }
     setDetailLoading(true);
     try {
       const res = await fetch(`/api/trackings/${t.display_id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: userId,
-          phone: ghn?.phone,
-          captcha_token: ghn?.captchaToken,
-        }),
+        body: JSON.stringify({ user_id: userId }),
       });
       const data = await res.json();
       if (!res.ok) { setDetailResult({ ok: false, error: data.error }); addToast("error", "Tra cứu thất bại", data.error); return; }
       setDetailResult(data.result);
       await loadData(true);
-      const verifyCode = data.result?.error_code;
-      const needsVerify = verifyCode === "CAPTCHA_PASS_REQUIRED"
-        || verifyCode === "PHONE_VERIFY_REQUIRED"
-        || verifyCode === "PHONE_VERIFY_FAIL"
-        || verifyCode === "CAPTCHA_VERIFY_FAIL";
       if (data.result?.ok) addToast("success", "Tra cứu thành công");
-      else if (!needsVerify) addToast("error", "Tra cứu thất bại", data.result?.error);
+      else addToast("error", "Tra cứu thất bại", data.result?.error);
     } catch (e) { addToast("error", "Lỗi kết nối", String(e)); }
     finally { setDetailLoading(false); }
   }
@@ -454,7 +444,7 @@ export default function HomePage() {
       />
 
       <AddTrackingModal open={addModal} onClose={() => setAddModal(false)} onAdd={handleAdd} loading={addLoading} />
-      <QuickTrackModal open={quickTrackModal} onClose={() => setQuickTrackModal(false)} onSave={async (c, code, ghn) => { setQuickTrackModal(false); await handleAdd(c, code, "", ghn); }} />
+      <QuickTrackModal open={quickTrackModal} onClose={() => setQuickTrackModal(false)} onSave={async (c, code) => { setQuickTrackModal(false); await handleAdd(c, code, ""); }} />
 
       {/* ── HEADER (Shopee style) ─────────────────────────── */}
       <header
@@ -778,6 +768,10 @@ export default function HomePage() {
                       onCopy={() => addToast("info", "Đã copy mã")}
                       onRefresh={(e) => {
                         e.stopPropagation();
+                        if (t.carrier === "ghn") {
+                          openGhnTracking(t.tracking_code);
+                          return;
+                        }
                         if (selectedTracking?.id === t.id) handleRefresh(t);
                         else { setSelectedTracking(t); setDetailResult(null); }
                       }}
@@ -810,7 +804,7 @@ export default function HomePage() {
                 tracking={selectedTracking!}
                 result={detailResult}
                 loading={detailLoading}
-                onRefresh={(ghn) => handleRefresh(selectedTracking!, ghn)}
+                onRefresh={() => handleRefresh(selectedTracking!)}
                 onDelete={() => selectedTracking && handleDelete(selectedTracking)}
                 onEditNote={(note) => handleEditNote(selectedTracking!, note)}
                 onClose={() => { setSelectedTracking(null); setDetailResult(null); }}

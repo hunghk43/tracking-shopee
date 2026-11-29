@@ -1,10 +1,8 @@
-import type { Tracking } from "@/types";
-
-/**
- * Site key công khai trong trang donhang.ghn.vn.
- * Widget Turnstile dùng key này. GHN có thể chỉ cho phép hostname của họ.
- */
-export const GHN_TURNSTILE_SITE_KEY = "0x4AAAAAABDVpljCwPR8OfWh";
+/** Trang tra cứu chính thức. Captcha của GHN chỉ chạy trên hostname này. */
+export function ghnTrackingUrl(code: string): string {
+  const orderCode = code.trim().toUpperCase();
+  return `https://donhang.ghn.vn/?order_code=${encodeURIComponent(orderCode)}`;
+}
 
 /**
  * Chuẩn hóa SĐT theo trang GHN.
@@ -22,36 +20,4 @@ export function normalizeGhnPhone(input: string): string {
 
   if (phone.length < 9 || !/^\d+$/.test(phone)) return "";
   return phone;
-}
-
-export type GhnVerifyMode = "phone" | "captcha";
-
-/** UI cần hỏi SĐT, captcha, hoặc tra cứu được ngay. */
-export function ghnVerifyMode(
-  tracking: Pick<
-    Tracking,
-    "carrier" | "ghn_phone_verify" | "ghn_captcha_expires_at"
-  >,
-  errorCode?: string,
-): GhnVerifyMode | null {
-  if (tracking.carrier !== "ghn") return null;
-
-  const needsPhone =
-    errorCode === "PHONE_VERIFY_REQUIRED" ||
-    errorCode === "PHONE_VERIFY_FAIL" ||
-    !tracking.ghn_phone_verify;
-
-  if (
-    errorCode === "CAPTCHA_PASS_REQUIRED" ||
-    errorCode === "CAPTCHA_VERIFY_FAIL"
-  ) {
-    return needsPhone ? "phone" : "captcha";
-  }
-  if (needsPhone) return "phone";
-
-  const expires = tracking.ghn_captcha_expires_at
-    ? new Date(tracking.ghn_captcha_expires_at).getTime()
-    : 0;
-  if (expires <= Date.now()) return "captcha";
-  return null;
 }
