@@ -57,10 +57,66 @@ function fmtTimestamp(ts: number | string | null | undefined): string | null {
   }
 }
 
+export interface GhnTrackAuth {
+  phoneVerify?: string;
+  captchaPass?: string;
+}
+
+function ghnFailure(data: Record<string, unknown>): TrackResult {
+  const codeMessage = String(data.code_message || "");
+  if (
+    codeMessage === "CAPTCHA_PASS_REQUIRED" ||
+    codeMessage === "CAPTCHA_PASS_INVALID"
+  ) {
+    return {
+      ok: false,
+      error: "Phiên xác minh GHN đã hết hạn. Vui lòng xác minh lại.",
+      error_code: "CAPTCHA_PASS_REQUIRED",
+    };
+  }
+  if (codeMessage === "PHONE_VERIFY_REQUIRED") {
+    return {
+      ok: false,
+      error: "Vui lòng nhập số điện thoại trên đơn GHN.",
+      error_code: "PHONE_VERIFY_REQUIRED",
+    };
+  }
+  if (codeMessage === "PHONE_VERIFY_FAIL") {
+    return {
+      ok: false,
+      error: "Số điện thoại không khớp với đơn GHN.",
+      error_code: "PHONE_VERIFY_FAIL",
+    };
+  }
+  const message = typeof data.message === "string" ? data.message : "";
+  return {
+    ok: false,
+    error: message || "Không tìm thấy đơn",
+    error_code: codeMessage || undefined,
+  };
+}
+
 // ==================== GHN ====================
-export async function trackGhn(code: string): Promise<TrackResult> {
+export async function trackGhn(
+  code: string,
+  auth?: GhnTrackAuth,
+): Promise<TrackResult> {
   code = code.trim().toUpperCase();
   if (!code) return { ok: false, error: "Mã trống" };
+  if (!auth?.captchaPass) {
+    return {
+      ok: false,
+      error: "Phiên xác minh GHN đã hết hạn. Vui lòng xác minh lại.",
+      error_code: "CAPTCHA_PASS_REQUIRED",
+    };
+  }
+  if (!auth.phoneVerify) {
+    return {
+      ok: false,
+      error: "Vui lòng nhập số điện thoại trên đơn GHN.",
+      error_code: "PHONE_VERIFY_REQUIRED",
+    };
+  }
 
   const headers: Record<string, string> = {
     "User-Agent": USER_AGENT,
@@ -70,6 +126,8 @@ export async function trackGhn(code: string): Promise<TrackResult> {
     Origin: "https://donhang.ghn.vn",
     "Content-Type": "application/json",
     "X-Requested-With": "XMLHttpRequest",
+    token: "",
+    "captcha-pass": auth.captchaPass,
   };
 
   const base =
@@ -81,22 +139,24 @@ export async function trackGhn(code: string): Promise<TrackResult> {
     const res = await fetch(`${base}/tracking-logs`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ order_code: code }),
+      body: JSON.stringify({
+        order_code: code,
+        phone_verify: auth.phoneVerify,
+      }),
       signal: AbortSignal.timeout(HTTP_TIMEOUT),
     });
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
-    mainData = await res.json();
+    const parsed = await res.json().catch(() => null);
+    if (!parsed || typeof parsed !== "object") {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+    mainData = parsed as Record<string, unknown>;
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `Không kết nối được: ${msg}` };
   }
 
   if ((mainData as { code?: number }).code !== 200) {
-    return {
-      ok: false,
-      error:
-        (mainData as { message?: string }).message || "Không tìm thấy đơn",
-    };
+    return ghnFailure(mainData);
   }
 
   const payloadData = ((mainData as { data?: Record<string, unknown> }).data ||
@@ -112,7 +172,9 @@ export async function trackGhn(code: string): Promise<TrackResult> {
   // 2. Call logs
   let callLogs: Record<string, unknown>[] = [];
   try {
-    const r2 = await fetch(`${base}/call-logs?order_code=${code}`, {
+    const r2 = await fetch(
+      `${base}/call-logs?order_code=${encodeURIComponent(code)}&phone_verify=${encodeURIComponent(auth.phoneVerify)}`,
+      {
       headers,
       signal: AbortSignal.timeout(HTTP_TIMEOUT),
     });
@@ -125,7 +187,9 @@ export async function trackGhn(code: string): Promise<TrackResult> {
   // 3. SMS logs
   let smsLogs: Record<string, unknown>[] = [];
   try {
-    const r3 = await fetch(`${base}/sms-logs?order_code=${code}`, {
+    const r3 = await fetch(
+      `${base}/sms-logs?order_code=${encodeURIComponent(code)}&phone_verify=${encodeURIComponent(auth.phoneVerify)}`,
+      {
       headers,
       signal: AbortSignal.timeout(HTTP_TIMEOUT),
     });
@@ -371,9 +435,10 @@ export async function trackSpx(code: string): Promise<TrackResult> {
 
 export async function doTrack(
   carrier: string,
-  code: string
+  code: string,
+  auth?: GhnTrackAuth,
 ): Promise<TrackResult> {
-  if (carrier === "ghn") return trackGhn(code);
+  if (carrier === "ghn") return trackGhn(code, auth);
   if (carrier === "spx") return trackSpx(code);
   return { ok: false, error: "Không hỗ trợ hãng này." };
 }

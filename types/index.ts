@@ -13,6 +13,11 @@ export interface Tracking {
   is_archived: boolean;
   created_at: string;
   display_id: number;
+  /** SHA-256 mã đơn + SĐT. Không lưu số điện thoại gốc. */
+  ghn_phone_verify?: string | null;
+  /** Pass ngắn hạn do GHN cấp sau captcha. Không gửi ra client. */
+  ghn_captcha_pass?: string | null;
+  ghn_captcha_expires_at?: string | null;
 }
 
 export interface TrackingStats {
@@ -56,6 +61,16 @@ export interface TrackResult {
   milestone_code?: number;
   shopee_order_id?: string;
   error?: string;
+  error_code?: string;
+}
+
+/** Dữ liệu xác minh GHN do client gửi khi thêm hoặc làm mới đơn. */
+export interface GhnVerifyPayload {
+  phone?: string;
+  captchaToken?: string;
+  phoneVerify?: string;
+  captchaPass?: string;
+  captchaExpiresAt?: string;
 }
 
 export interface PushSubscriptionPayload {

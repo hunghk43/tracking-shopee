@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabase";
 import {
   dbListUser,
@@ -7,7 +8,12 @@ import {
   dbAddTracking,
   dbUpdateStatus,
   dbMarkChecked,
+  dbFindByCode,
+  dbSaveGhnVerify,
+  dbClearGhnCaptcha,
+  dbClearGhnPhone,
 } from "@/lib/db";
+import { resolveGhnAuth, type GhnAuth } from "@/lib/ghn-auth";
 import { doTrack } from "@/lib/tracker";
 import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 
@@ -64,7 +70,7 @@ export async function POST(req: NextRequest) {
 
   const sb = createServerSupabase();
 
-  // Kiểm tra giới hạn
+  // Kiểm tra giới hạn trước khi đổi captcha — token Turnstile chỉ dùng một lần.
   const count = await dbCountActive(sb, user_id);
   if (count >= MAX_TRACKINGS) {
     return NextResponse.json(
@@ -73,33 +79,48 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let ghnAuth: GhnAuth | null = null;
+  if (carrier === "ghn") {
+    const resolved = await resolveGhnAuth({
+      orderCode: code,
+      phone: body.phone,
+      captchaToken: body.captcha_token,
+      phoneVerify: body.phone_verify,
+      captchaPass: body.captcha_pass,
+      captchaExpiresAt: body.captcha_expires_at,
+    });
+    if (!resolved.ok) {
+      return NextResponse.json(
+        { error: resolved.error, error_code: resolved.error_code },
+        { status: 400 },
+      );
+    }
+    ghnAuth = resolved.auth;
+  }
+
   const result = await dbAddTracking(sb, user_id, carrier, code, nickname || null);
 
   if (result === "exists") {
-    // Đơn đã được unarchive (khôi phục) → trả về list mới để UI cập nhật
+    const existing = await dbFindByCode(sb, user_id, carrier, code);
+    const trackResult = existing
+      ? await trackSavedOrder(sb, existing.id, carrier, code, ghnAuth)
+      : null;
     const trackings = await dbListUser(sb, user_id);
     const stats = dbGetStats(trackings);
-    return NextResponse.json({ message: "exists", existed: true, trackings, stats });
+    return NextResponse.json({
+      message: "exists",
+      existed: true,
+      track_result: trackResult,
+      trackings,
+      stats,
+    });
   }
   if (!result) {
     return NextResponse.json({ error: "Lỗi thêm đơn" }, { status: 500 });
   }
 
   const { realId, displayId } = result;
-
-  // Tra cứu lần đầu
-  const trackResult = await doTrack(carrier, code);
-  if (trackResult.ok) {
-    await dbUpdateStatus(
-      sb,
-      realId,
-      trackResult.status!,
-      trackResult.status_time || null,
-      trackResult.is_delivered!
-    );
-  } else {
-    await dbMarkChecked(sb, realId);
-  }
+  const trackResult = await trackSavedOrder(sb, realId, carrier, code, ghnAuth);
 
   const trackings = await dbListUser(sb, user_id);
   const stats = dbGetStats(trackings);
@@ -111,4 +132,52 @@ export async function POST(req: NextRequest) {
     trackings,
     stats,
   });
+}
+
+async function trackSavedOrder(
+  sb: SupabaseClient,
+  realId: string,
+  carrier: string,
+  code: string,
+  ghnAuth: GhnAuth | null,
+) {
+  if (ghnAuth) {
+    const saveError = await dbSaveGhnVerify(
+      sb,
+      realId,
+      ghnAuth.phoneVerify,
+      ghnAuth.captchaPass,
+      ghnAuth.captchaExpiresAt,
+    );
+    if (saveError) {
+      return { ok: false as const, error: saveError, error_code: "CAPTCHA_VERIFY_FAIL" };
+    }
+  }
+
+  const trackResult = await doTrack(
+    carrier,
+    code,
+    ghnAuth
+      ? { phoneVerify: ghnAuth.phoneVerify, captchaPass: ghnAuth.captchaPass }
+      : undefined,
+  );
+
+  if (trackResult.ok) {
+    await dbUpdateStatus(
+      sb,
+      realId,
+      trackResult.status!,
+      trackResult.status_time || null,
+      !!trackResult.is_delivered,
+    );
+  } else {
+    await dbMarkChecked(sb, realId);
+    if (trackResult.error_code === "CAPTCHA_PASS_REQUIRED") {
+      await dbClearGhnCaptcha(sb, realId);
+    }
+    if (trackResult.error_code === "PHONE_VERIFY_FAIL") {
+      await dbClearGhnPhone(sb, realId);
+    }
+  }
+  return trackResult;
 }

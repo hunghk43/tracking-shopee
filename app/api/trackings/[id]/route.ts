@@ -7,7 +7,11 @@ import {
   dbUpdateStatus,
   dbGetStats,
   dbListUser,
+  dbSaveGhnVerify,
+  dbClearGhnCaptcha,
+  dbClearGhnPhone,
 } from "@/lib/db";
+import { resolveGhnAuth } from "@/lib/ghn-auth";
 import { doTrack } from "@/lib/tracker";
 
 // DELETE /api/trackings/[id]?user_id=xxx
@@ -89,7 +93,37 @@ export async function POST(
   if (!tracking)
     return NextResponse.json({ error: "Không tìm thấy đơn" }, { status: 404 });
 
-  const result = await doTrack(tracking.carrier, tracking.tracking_code);
+  let auth: { phoneVerify: string; captchaPass: string } | undefined;
+  if (tracking.carrier === "ghn") {
+    const resolved = await resolveGhnAuth({
+      orderCode: tracking.tracking_code,
+      phone: body.phone,
+      captchaToken: body.captcha_token,
+      phoneVerify: tracking.ghn_phone_verify,
+      captchaPass: tracking.ghn_captcha_pass,
+      captchaExpiresAt: tracking.ghn_captcha_expires_at,
+    });
+    if (!resolved.ok) {
+      return NextResponse.json({ result: resolved });
+    }
+    auth = resolved.auth;
+    if (body.captcha_token || body.phone) {
+      const saveError = await dbSaveGhnVerify(
+        sb,
+        tracking.id,
+        resolved.auth.phoneVerify,
+        resolved.auth.captchaPass,
+        resolved.auth.captchaExpiresAt,
+      );
+      if (saveError) {
+        return NextResponse.json({
+          result: { ok: false, error: saveError, error_code: "CAPTCHA_VERIFY_FAIL" },
+        });
+      }
+    }
+  }
+
+  const result = await doTrack(tracking.carrier, tracking.tracking_code, auth);
 
   if (result.ok) {
     await dbUpdateStatus(
@@ -97,8 +131,12 @@ export async function POST(
       tracking.id,
       result.status!,
       result.status_time || null,
-      result.is_delivered!
+      !!result.is_delivered,
     );
+  } else if (result.error_code === "CAPTCHA_PASS_REQUIRED") {
+    await dbClearGhnCaptcha(sb, tracking.id);
+  } else if (result.error_code === "PHONE_VERIFY_FAIL") {
+    await dbClearGhnPhone(sb, tracking.id);
   }
 
   return NextResponse.json({ result });
