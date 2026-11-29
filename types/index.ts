@@ -64,15 +64,6 @@ export interface TrackResult {
   error_code?: string;
 }
 
-/** Dữ liệu xác minh GHN do client gửi khi thêm hoặc làm mới đơn. */
-export interface GhnVerifyPayload {
-  phone?: string;
-  captchaToken?: string;
-  phoneVerify?: string;
-  captchaPass?: string;
-  captchaExpiresAt?: string;
-}
-
 export interface PushSubscriptionPayload {
   endpoint: string;
   keys: {

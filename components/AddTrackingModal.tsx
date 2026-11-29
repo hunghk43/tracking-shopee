@@ -1,18 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import type { Carrier, GhnVerifyPayload } from "@/types";
-import { GhnPhoneCaptchaFields, ghnFieldsReady } from "./GhnVerifyFields";
+import type { Carrier } from "@/types";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onAdd: (
-    carrier: Carrier,
-    code: string,
-    nickname: string,
-    ghn?: GhnVerifyPayload,
-  ) => Promise<boolean>;
+  onAdd: (carrier: Carrier, code: string, nickname: string) => Promise<boolean>;
   loading?: boolean;
 }
 
@@ -21,20 +15,13 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
   const [code, setCode] = useState("");
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState("");
-  const [phone, setPhone] = useState("");
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [widgetKey, setWidgetKey] = useState(0);
   const [clipboardSuggestion, setClipboardSuggestion] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const ghnReady = carrier !== "ghn" || ghnFieldsReady(true, phone, captchaToken);
 
   useEffect(() => {
     if (open) {
       setCode("");
       setNickname("");
-      setPhone("");
-      setCaptchaToken("");
-      setWidgetKey((key) => key + 1);
       setError("");
       setClipboardSuggestion(null);
       setTimeout(() => inputRef.current?.focus(), 100);
@@ -66,21 +53,8 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
       setError("Mã vận đơn phải từ 5–40 ký tự");
       return;
     }
-    if (carrier === "ghn" && !ghnReady) {
-      setError("Nhập số điện thoại trên đơn và hoàn tất xác minh GHN");
-      return;
-    }
     setError("");
-    const ok = await onAdd(
-      carrier,
-      trimmed,
-      nickname.trim(),
-      carrier === "ghn" ? { phone, captchaToken } : undefined,
-    );
-    if (!ok) {
-      setCaptchaToken("");
-      setWidgetKey((key) => key + 1);
-    }
+    await onAdd(carrier, trimmed, nickname.trim());
   }
 
   if (!open) return null;
@@ -177,13 +151,9 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
           </div>
 
           {carrier === "ghn" && (
-            <GhnPhoneCaptchaFields
-              phone={phone}
-              onPhoneChange={setPhone}
-              onToken={setCaptchaToken}
-              resetKey={widgetKey}
-              showPhone
-            />
+            <p className="text-xs" style={{ color: "var(--color-muted)" }}>
+              Hành trình GHN mở trên donhang.ghn.vn. App lưu mã và ghi chú.
+            </p>
           )}
 
           {/* Nickname input */}
@@ -216,7 +186,7 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
             </button>
             <button
               type="submit"
-              disabled={loading || !code.trim() || !ghnReady}
+              disabled={loading || !code.trim()}
               className="flex-1 py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40"
               style={{ background: "var(--color-accent-blue)", color: "#fff" }}
             >

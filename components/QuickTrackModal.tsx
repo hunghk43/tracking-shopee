@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import type { TrackResult, Carrier, Tracking, GhnVerifyPayload } from "@/types";
+import type { TrackResult, Carrier, Tracking } from "@/types";
 import { carrierDisplay } from "@/lib/tracker";
 import TrackingDetail from "./TrackingDetail";
-import { GhnPhoneCaptchaFields, ghnFieldsReady } from "./GhnVerifyFields";
+import { openGhnTracking } from "./GhnVerifyFields";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onSave?: (carrier: Carrier, code: string, ghn?: GhnVerifyPayload) => void;
+  onSave?: (carrier: Carrier, code: string) => void;
 }
 
 export default function QuickTrackModal({ open, onClose, onSave }: Props) {
@@ -20,11 +20,7 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
   const [trackedCode, setTrackedCode] = useState("");
   const [trackedCarrier, setTrackedCarrier] = useState<Carrier>("ghn");
   const [error, setError] = useState("");
-  const [phone, setPhone] = useState("");
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [widgetKey, setWidgetKey] = useState(0);
-  const [savedVerify, setSavedVerify] = useState<GhnVerifyPayload | null>(null);
-  const ghnReady = carrier !== "ghn" || ghnFieldsReady(true, phone, captchaToken);
+  const [ghnOpened, setGhnOpened] = useState(false);
 
   // Auto detect carrier
   const handleCodeChange = (val: string) => {
@@ -38,50 +34,38 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
     e.preventDefault();
     const trimmed = code.trim().toUpperCase();
     if (trimmed.length < 5) { setError("Mã quá ngắn"); return; }
-    if (carrier === "ghn" && !ghnReady) {
-      setError("Nhập số điện thoại trên đơn và hoàn tất xác minh GHN");
+    setError("");
+    if (carrier === "ghn") {
+      openGhnTracking(trimmed);
+      setTrackedCode(trimmed);
+      setTrackedCarrier("ghn");
+      setGhnOpened(true);
+      setResult(null);
       return;
     }
-    setError("");
+    setGhnOpened(false);
     setLoading(true);
     setResult(null);
-    setSavedVerify(null);
     try {
       const res = await fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          carrier,
-          tracking_code: trimmed,
-          phone: carrier === "ghn" ? phone : undefined,
-          captcha_token: carrier === "ghn" ? captchaToken : undefined,
-        }),
+        body: JSON.stringify({ carrier, tracking_code: trimmed }),
       });
       const data = await res.json();
-      setResult(data.result || { ok: false, error: data.error || "Tra cứu thất bại", error_code: data.error_code });
+      setResult(data.result || { ok: false, error: data.error || "Tra cứu thất bại" });
       setTrackedCode(trimmed);
       setTrackedCarrier(carrier);
-      if (data.ghn_verify) {
-        setSavedVerify({
-          phoneVerify: data.ghn_verify.phoneVerify,
-          captchaPass: data.ghn_verify.captchaPass,
-          captchaExpiresAt: data.ghn_verify.captchaExpiresAt,
-        });
-      }
     } catch (e) {
       setResult({ ok: false, error: String(e) });
     } finally {
-      setCaptchaToken("");
-      setWidgetKey((key) => key + 1);
       setLoading(false);
     }
   }
 
   function handleClose() {
     setCode("");
-    setPhone("");
-    setCaptchaToken("");
-    setSavedVerify(null);
+    setGhnOpened(false);
     setResult(null);
     setError("");
     onClose();
@@ -165,25 +149,19 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
             />
             <button
               type="submit"
-              disabled={loading || !code.trim() || !ghnReady}
+              disabled={loading || !code.trim()}
               className="px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 disabled:opacity-40"
               style={{ background: "var(--color-accent-blue)", color: "#fff" }}
             >
               {loading ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : "Tra"}
+              ) : carrier === "ghn" ? "Mở GHN" : "Tra"}
             </button>
           </div>
           {carrier === "ghn" && (
-            <div className="mt-3">
-              <GhnPhoneCaptchaFields
-                phone={phone}
-                onPhoneChange={setPhone}
-                onToken={setCaptchaToken}
-                resetKey={widgetKey}
-                showPhone
-              />
-            </div>
+            <p className="text-xs mt-2" style={{ color: "var(--color-muted)" }}>
+              GHN mở trang donhang.ghn.vn để nhập số điện thoại và captcha.
+            </p>
           )}
           {error && <p className="text-xs mt-1.5" style={{ color: "var(--color-accent-red)" }}>⚠️ {error}</p>}
         </form>
@@ -205,16 +183,8 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
             {result?.ok && onSave && (
               <div className="p-4 pt-0">
                 <button
-                  onClick={() => {
-                    onSave(
-                      trackedCarrier,
-                      trackedCode,
-                      trackedCarrier === "ghn" ? savedVerify || undefined : undefined,
-                    );
-                    handleClose();
-                  }}
-                  disabled={trackedCarrier === "ghn" && !savedVerify}
-                  className="w-full py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-40"
+                  onClick={() => { onSave(trackedCarrier, trackedCode); handleClose(); }}
+                  className="w-full py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 hover:opacity-90"
                   style={{ background: "var(--color-accent-green)", color: "#fff" }}
                 >
                   ➕ Lưu vào danh sách theo dõi
@@ -224,7 +194,19 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
           </div>
         )}
 
-        {!result && !loading && (
+        {ghnOpened && onSave && (
+          <div className="p-4">
+            <button
+              onClick={() => { onSave(trackedCarrier, trackedCode); handleClose(); }}
+              className="w-full py-3 rounded-xl font-semibold text-sm"
+              style={{ background: "var(--color-accent-green)", color: "#fff" }}
+            >
+              ➕ Lưu mã này vào danh sách
+            </button>
+          </div>
+        )}
+
+        {!result && !loading && !ghnOpened && (
           <div className="p-4">
             <div className="text-xs text-center" style={{ color: "var(--color-muted)" }}>
               {carrierDisplay(carrier)} · Kết quả tra cứu sẽ hiện ngay bên dưới

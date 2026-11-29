@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
   }
 
   let ghnAuth: GhnAuth | null = null;
-  if (carrier === "ghn") {
+  if (carrier === "ghn" && (body.captcha_token || body.captcha_pass)) {
     const resolved = await resolveGhnAuth({
       orderCode: code,
       phone: body.phone,
@@ -141,6 +141,8 @@ async function trackSavedOrder(
   code: string,
   ghnAuth: GhnAuth | null,
 ) {
+  if (carrier === "ghn" && !ghnAuth) return null;
+
   if (ghnAuth) {
     const saveError = await dbSaveGhnVerify(
       sb,

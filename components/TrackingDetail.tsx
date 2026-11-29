@@ -1,18 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { Tracking, TrackResult, GhnVerifyPayload } from "@/types";
+import type { Tracking, TrackResult } from "@/types";
 import { carrierDisplay } from "@/lib/tracker";
-import { ghnVerifyMode } from "@/lib/ghn-phone";
 import StatusBadge from "./StatusBadge";
 import SpxProgressBar from "./SpxProgressBar";
-import { GhnVerifyPrompt } from "./GhnVerifyFields";
+import { GhnOfficialNotice, openGhnTracking } from "./GhnVerifyFields";
 
 interface Props {
   tracking: Tracking;
   result: TrackResult | null;
   loading?: boolean;
-  onRefresh: (ghn?: GhnVerifyPayload) => void;
+  onRefresh: () => void;
   onDelete: () => void;
   onEditNote: (newNote: string) => void;
   onClose: () => void;
@@ -226,11 +225,11 @@ export default function TrackingDetail({
   const displayId = t.display_id || 0;
   const late = isLateParcelf(t);
   const days = daysSince(t.created_at);
-  const verifyMode = hideActions ? null : ghnVerifyMode(t, result?.error_code);
+  const isGhn = t.carrier === "ghn";
 
-  // Tự tra khi mở đơn. GHN hết phiên thì hiện form, không gọi API trống.
+  // Tự tra SPX khi mở đơn. GHN mở trang chính thức, không gọi API.
   useEffect(() => {
-    if (ghnVerifyMode(tracking)) return;
+    if (tracking.carrier === "ghn") return;
     if (result || loading) return;
     onRefresh();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -285,7 +284,10 @@ export default function TrackingDetail({
         {!hideActions && (
           <div className="flex items-center gap-2">
             <button
-              onClick={() => onRefresh()}
+              onClick={() => {
+                if (isGhn) openGhnTracking(t.tracking_code);
+                else onRefresh();
+              }}
               disabled={loading}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
               style={{
@@ -300,7 +302,7 @@ export default function TrackingDetail({
               ) : (
                 "🔄"
               )}
-              Tra cứu
+              {isGhn ? "Mở trang GHN" : "Tra cứu"}
             </button>
             <button
               onClick={onDelete}
@@ -317,14 +319,7 @@ export default function TrackingDetail({
       {/* ── Body ───────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
 
-        {verifyMode && (
-          <GhnVerifyPrompt
-            mode={verifyMode}
-            message={result?.error}
-            loading={loading}
-            onSubmit={onRefresh}
-          />
-        )}
+        {isGhn && <GhnOfficialNotice code={t.tracking_code} />}
 
         {/* Late parcel warning banner */}
         {late && (
@@ -587,7 +582,7 @@ export default function TrackingDetail({
                   </div>
                 )}
               </>
-            ) : verifyMode ? null : (
+            ) : isGhn ? null : (
               <div
                 className="rounded-xl p-4"
                 style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.25)" }}
@@ -605,7 +600,7 @@ export default function TrackingDetail({
         )}
 
         {/* No result / initial state */}
-        {!loading && !result && !verifyMode && (
+        {!loading && !result && !isGhn && (
           <div
             className="rounded-xl p-6 text-center"
             style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
