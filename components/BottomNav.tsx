@@ -1,11 +1,14 @@
 "use client";
 
+import AppIcon, { type AppIconName, type IconTone } from "./AppIcon";
+
 interface NavItem {
-  icon: string;
+  icon: AppIconName;
   label: string;
   action: () => void;
   active?: boolean;
   badge?: number;
+  tone: Exclude<IconTone, "inherit">;
 }
 
 interface Props {
@@ -32,17 +35,21 @@ export default function BottomNav({
   notificationBadge = 0,
 }: Props) {
   const items: NavItem[] = [
-    { icon: "📦", label: "Đơn hàng",   action: onOpenTrackings,     active: activeTab === "trackings" },
-    { icon: "🔍", label: "Tra nhanh",   action: onOpenQuickTrack,    active: activeTab === "quicktrack" },
-    { icon: "➕", label: "Thêm",        action: onOpenAdd,           active: false },
+    { icon: "package", label: "Đơn hàng", action: onOpenTrackings, active: activeTab === "trackings", tone: "blue" },
+    { icon: "search", label: "Tra nhanh", action: onOpenQuickTrack, active: activeTab === "quicktrack", tone: "blue" },
+    { icon: "plus", label: "Thêm", action: onOpenAdd, active: false, tone: "shopee" },
     {
-      icon: "🔔", label: "Thông báo",
+      icon: "bell",
+      label: "Thông báo",
       action: onOpenNotifications ?? (() => {}),
       active: activeTab === "notifications",
       badge: notificationBadge,
+      tone: "blue",
     },
-    { icon: "⚙️", label: "Cài đặt",    action: onOpenSettings,      active: activeTab === "settings" },
-    ...(isAdmin ? [{ icon: "🔐", label: "Admin", action: onOpenAdmin ?? (() => {}), active: activeTab === "admin" }] : []),
+    { icon: "settings", label: "Cài đặt", action: onOpenSettings, active: activeTab === "settings", tone: "slate" },
+    ...(isAdmin
+      ? [{ icon: "shield" as const, label: "Admin", action: onOpenAdmin ?? (() => {}), active: activeTab === "admin", tone: "orange" as const }]
+      : []),
   ];
 
   return (
@@ -71,7 +78,12 @@ export default function BottomNav({
             aria-label={item.label}
             aria-current={item.active ? "page" : undefined}
           >
-            <span className="text-lg leading-none">{item.icon}</span>
+            <AppIcon
+              name={item.icon}
+              size="sm"
+              tile={item.active || item.label === "Thêm"}
+              tone={item.active || item.label === "Thêm" ? item.tone : "inherit"}
+            />
             <span className="text-[10px] font-medium leading-none">{item.label}</span>
             {item.badge != null && item.badge > 0 && (
               <span

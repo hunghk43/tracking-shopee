@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase";
+import AppIcon from "@/components/AppIcon";
 
 type Mode = "login" | "register" | "forgot";
 
@@ -43,7 +44,7 @@ export default function LoginPage() {
           router.push("/");
           router.refresh();
         } else {
-          setSuccess("✅ Đăng ký thành công! Kiểm tra email để xác nhận tài khoản rồi đăng nhập.");
+          setSuccess("Đăng ký thành công. Kiểm tra email để xác nhận tài khoản rồi đăng nhập.");
           setMode("login");
         }
 
@@ -52,7 +53,7 @@ export default function LoginPage() {
           redirectTo: `${window.location.origin}/`,
         });
         if (error) throw error;
-        setSuccess("✅ Đã gửi link đặt lại mật khẩu vào email của bạn.");
+        setSuccess("Đã gửi link đặt lại mật khẩu vào email của bạn.");
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -76,7 +77,9 @@ export default function LoginPage() {
     <div className="min-h-screen flex flex-col items-center justify-center p-4">
       {/* Logo */}
       <div className="text-center mb-8">
-        <div className="text-5xl mb-3">📦</div>
+        <div className="mb-3 flex justify-center">
+          <AppIcon name="package" size="lg" tile tone="shopee" />
+        </div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--color-primary)" }}>Theo dõi vận đơn</h1>
         <p className="text-sm mt-1" style={{ color: "var(--color-muted)" }}>GHN · SPX · Tự động cập nhật</p>
       </div>
@@ -143,10 +146,11 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-lg transition-colors hover:opacity-70"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors hover:opacity-70"
                   style={{ color: "var(--color-muted)" }}
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                 >
-                  {showPassword ? "🙈" : "👁"}
+                  <AppIcon name={showPassword ? "eyeOff" : "eye"} size="sm" />
                 </button>
               </div>
             </div>
@@ -189,7 +193,10 @@ export default function LoginPage() {
               className="rounded-xl px-4 py-3 text-sm"
               style={{ background: "rgba(220,38,38,0.06)", border: "1px solid rgba(220,38,38,0.25)", color: "var(--color-accent-red)" }}
             >
-              ⚠️ {error}
+              <span className="inline-flex items-start gap-2">
+                <AppIcon name="warning" size="sm" />
+                <span>{error}</span>
+              </span>
             </div>
           )}
           {success && (
@@ -230,7 +237,7 @@ export default function LoginPage() {
       </div>
 
       <p className="text-xs mt-6 text-center" style={{ color: "var(--color-muted)" }}>
-        📦 Theo dõi vận đơn · GHN + SPX · Miễn phí
+        Theo dõi vận đơn · GHN + SPX · Miễn phí
       </p>
     </div>
   );

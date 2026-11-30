@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase";
+import AppIcon from "@/components/AppIcon";
 
 type PageState = "loading" | "form" | "success" | "invalid";
 
@@ -90,7 +91,9 @@ export default function ResetPasswordPage() {
     >
       {/* Logo */}
       <div className="text-center mb-8">
-        <div className="text-5xl mb-3">📦</div>
+        <div className="mb-3 flex justify-center">
+          <AppIcon name="package" size="lg" tile tone="shopee" />
+        </div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--color-primary)" }}>
           Theo dõi vận đơn
         </h1>
@@ -185,7 +188,7 @@ export default function ResetPasswordPage() {
                   style={{ color: "var(--color-muted)" }}
                   aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                 >
-                  {showPassword ? "🙈" : "👁"}
+                  <AppIcon name={showPassword ? "eyeOff" : "eye"} size="sm" />
                 </button>
               </div>
             </div>
@@ -251,7 +254,10 @@ export default function ResetPasswordPage() {
                   color: "var(--color-accent-red)",
                 }}
               >
-                ⚠️ {error}
+                <span className="inline-flex items-start gap-2">
+                  <AppIcon name="warning" size="sm" />
+                  <span>{error}</span>
+                </span>
               </div>
             )}
 
@@ -286,7 +292,9 @@ export default function ResetPasswordPage() {
         {pageState === "success" && (
           <div className="p-6 space-y-4">
             <div className="text-center">
-              <div className="text-4xl mb-3">✅</div>
+              <div className="mb-3 flex justify-center">
+                <AppIcon name="check" size="lg" tile tone="green" />
+              </div>
               <h2 className="text-base font-bold mb-1" style={{ color: "var(--color-primary)" }}>
                 Đổi mật khẩu thành công!
               </h2>
@@ -306,7 +314,7 @@ export default function ResetPasswordPage() {
       </div>
 
       <p className="text-xs mt-6 text-center" style={{ color: "var(--color-border)" }}>
-        📦 Theo dõi vận đơn · GHN + SPX · Miễn phí
+        Theo dõi vận đơn · GHN + SPX · Miễn phí
       </p>
     </div>
   );

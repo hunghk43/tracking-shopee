@@ -1,5 +1,8 @@
 "use client";
 
+import type { CSSProperties, ReactNode } from "react";
+import AppIcon, { type AppIconName } from "./AppIcon";
+
 // milestone_code từ API SPX:
 // 1 = Preparing to ship
 // 2 = Picked up (đang lấy)
@@ -12,12 +15,12 @@
 // -1 = Cancelled
 // 9 = Return to sender
 
-const STEPS = [
-  { milestone: 1, label: "Tạo đơn",   icon: "📋" },
-  { milestone: 3, label: "Lấy hàng",  icon: "🏪" },
-  { milestone: 5, label: "Phân loại", icon: "🔄" },
-  { milestone: 7, label: "Đang giao", icon: "🚚" },
-  { milestone: 8, label: "Đã giao",   icon: "✅" },
+const STEPS: { milestone: number; label: string; icon: AppIconName }[] = [
+  { milestone: 1, label: "Tạo đơn", icon: "clipboard" },
+  { milestone: 3, label: "Lấy hàng", icon: "package" },
+  { milestone: 5, label: "Phân loại", icon: "refresh" },
+  { milestone: 7, label: "Đang giao", icon: "truck" },
+  { milestone: 8, label: "Đã giao", icon: "check" },
 ];
 
 function getStepIndex(milestoneCode: number): number {
@@ -44,7 +47,7 @@ export default function SpxProgressBar({ milestoneCode, isCancelled }: Props) {
           border: "1px solid rgba(239,68,68,0.2)",
         }}
       >
-        <span className="text-lg">❌</span>
+        <AppIcon name="cancel" size="sm" tile tone="red" />
         <span className="text-sm font-medium" style={{ color: "var(--color-accent-red)" }}>
           Đơn hàng đã bị hủy
         </span>
@@ -61,7 +64,7 @@ export default function SpxProgressBar({ milestoneCode, isCancelled }: Props) {
           border: "1px solid rgba(249,115,22,0.2)",
         }}
       >
-        <span className="text-lg">↩️</span>
+        <AppIcon name="return" size="sm" tile tone="orange" />
         <span className="text-sm font-medium" style={{ color: "var(--color-accent-orange)" }}>
           Đang hoàn hàng về người gửi
         </span>
@@ -81,8 +84,9 @@ export default function SpxProgressBar({ milestoneCode, isCancelled }: Props) {
         border: "1px solid var(--color-border)",
       }}
     >
-      <div className="text-xs font-semibold mb-4" style={{ color: "var(--color-muted)" }}>
-        📍 Tiến trình đơn hàng
+      <div className="flex items-center gap-2 text-xs font-semibold mb-4" style={{ color: "var(--color-muted)" }}>
+        <AppIcon name="pin" size="xs" />
+        Tiến trình đơn hàng
       </div>
 
       <div className="relative flex items-start justify-between">
@@ -109,8 +113,8 @@ export default function SpxProgressBar({ milestoneCode, isCancelled }: Props) {
           const active = idx === currentStep;
           const pending = idx > currentStep;
 
-          let circleStyle: React.CSSProperties;
-          let circleContent: string;
+          let circleStyle: CSSProperties;
+          let circleContent: ReactNode;
 
           if (done || (active && isDelivered)) {
             circleStyle = {
@@ -118,14 +122,14 @@ export default function SpxProgressBar({ milestoneCode, isCancelled }: Props) {
               border: "2px solid var(--color-accent-green)",
               color: "#fff",
             };
-            circleContent = "✓";
+            circleContent = <AppIcon name="check" size="xs" />;
           } else if (active) {
             circleStyle = {
               background: "var(--color-accent-blue)",
               border: "2px solid var(--color-accent-blue)",
               color: "#fff",
             };
-            circleContent = step.icon;
+            circleContent = <AppIcon name={step.icon} size="xs" />;
           } else {
             circleStyle = {
               background: "var(--color-card)",
@@ -133,7 +137,7 @@ export default function SpxProgressBar({ milestoneCode, isCancelled }: Props) {
               color: "var(--color-muted)",
               opacity: 0.5,
             };
-            circleContent = step.icon;
+            circleContent = <AppIcon name={step.icon} size="xs" />;
           }
 
           return (

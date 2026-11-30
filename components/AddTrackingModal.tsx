@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import type { Carrier } from "@/types";
+import AppIcon from "./AppIcon";
 
 interface Props {
   open: boolean;
@@ -73,7 +74,10 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
         {/* Header */}
         <div className="flex items-center justify-between p-5 shrink-0" style={{ borderBottom: "1px solid var(--color-border)" }}>
           <div>
-            <h2 className="text-lg font-bold" style={{ color: "var(--color-primary)" }}>➕ Thêm mã vận đơn</h2>
+            <h2 className="text-lg font-bold inline-flex items-center gap-2" style={{ color: "var(--color-primary)" }}>
+              <AppIcon name="plus" size="sm" tile tone="shopee" />
+              Thêm mã vận đơn
+            </h2>
             <p className="text-xs mt-0.5" style={{ color: "var(--color-muted)" }}>Hỗ trợ GHN và SPX (Shopee Express)</p>
           </div>
           <button
@@ -147,7 +151,12 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
                 <span className="text-xs shrink-0 font-medium" style={{ color: "var(--color-accent-blue)" }}>Dán →</span>
               </button>
             )}
-            {error && <p className="text-xs mt-1.5" style={{ color: "var(--color-accent-red)" }}>⚠️ {error}</p>}
+            {error && (
+              <p className="text-xs mt-1.5 inline-flex items-center gap-1" style={{ color: "var(--color-accent-red)" }}>
+                <AppIcon name="warning" size="xs" />
+                {error}
+              </p>
+            )}
           </div>
 
           {carrier === "ghn" && (
@@ -195,7 +204,12 @@ export default function AddTrackingModal({ open, onClose, onAdd, loading }: Prop
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   Đang thêm...
                 </>
-              ) : "➕ Thêm đơn"}
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <AppIcon name="plus" size="sm" />
+                  Thêm đơn
+                </span>
+              )}
             </button>
           </div>
         </form>

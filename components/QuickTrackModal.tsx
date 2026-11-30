@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { TrackResult, Carrier, Tracking } from "@/types";
 import { carrierDisplay } from "@/lib/tracker";
+import AppIcon from "./AppIcon";
 import TrackingDetail from "./TrackingDetail";
 import { openGhnTracking } from "./GhnVerifyFields";
 
@@ -105,7 +106,10 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between p-5 shrink-0" style={{ borderBottom: "1px solid var(--color-border)" }}>
           <div>
-            <h2 className="text-lg font-bold" style={{ color: "var(--color-primary)" }}>🔍 Tra cứu nhanh</h2>
+            <h2 className="text-lg font-bold inline-flex items-center gap-2" style={{ color: "var(--color-primary)" }}>
+              <AppIcon name="search" size="sm" tile tone="blue" />
+              Tra cứu nhanh
+            </h2>
             <p className="text-xs mt-0.5" style={{ color: "var(--color-muted)" }}>Không lưu vào danh sách</p>
           </div>
           <button
@@ -163,7 +167,12 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
               GHN mở trang donhang.ghn.vn để nhập số điện thoại và captcha.
             </p>
           )}
-          {error && <p className="text-xs mt-1.5" style={{ color: "var(--color-accent-red)" }}>⚠️ {error}</p>}
+          {error && (
+            <p className="text-xs mt-1.5 inline-flex items-center gap-1" style={{ color: "var(--color-accent-red)" }}>
+              <AppIcon name="warning" size="xs" />
+              {error}
+            </p>
+          )}
         </form>
 
         {/* Result */}
@@ -187,7 +196,8 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
                   className="w-full py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 hover:opacity-90"
                   style={{ background: "var(--color-accent-green)", color: "#fff" }}
                 >
-                  ➕ Lưu vào danh sách theo dõi
+                  <AppIcon name="plus" size="xs" />
+                  Lưu vào danh sách theo dõi
                 </button>
               </div>
             )}
@@ -201,7 +211,10 @@ export default function QuickTrackModal({ open, onClose, onSave }: Props) {
               className="w-full py-3 rounded-xl font-semibold text-sm"
               style={{ background: "var(--color-accent-green)", color: "#fff" }}
             >
-              ➕ Lưu mã này vào danh sách
+              <span className="inline-flex items-center gap-1.5">
+                <AppIcon name="plus" size="sm" />
+                Lưu mã này vào danh sách
+              </span>
             </button>
           </div>
         )}

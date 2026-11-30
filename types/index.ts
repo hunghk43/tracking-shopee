@@ -35,6 +35,8 @@ export interface TrackHistory {
   next_location?: string;
   next_lat?: string;
   next_lng?: string;
+  current_lat?: string;
+  current_lng?: string;
   milestone_code?: number;
   reason?: string;
 }

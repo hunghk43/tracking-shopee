@@ -1,5 +1,7 @@
 "use client";
 
+import AppIcon from "./AppIcon";
+
 interface Props {
   open: boolean;
   title: string;
@@ -36,7 +38,9 @@ export default function DeleteConfirmModal({
         }}
       >
         <div className="text-center">
-          <div className="text-4xl mb-3">⚠️</div>
+          <div className="mb-3 flex justify-center">
+            <AppIcon name="warning" size="lg" tile tone="red" />
+          </div>
           <h3 id="delete-modal-title" className="text-lg font-bold mb-2" style={{ color: "var(--color-primary)" }}>
             {title}
           </h3>
@@ -61,7 +65,10 @@ export default function DeleteConfirmModal({
             {loading ? (
               <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
-              "🗑 Xoá"
+              <span className="inline-flex items-center gap-1.5">
+                <AppIcon name="trash" size="sm" />
+                Xoá
+              </span>
             )}
           </button>
         </div>
