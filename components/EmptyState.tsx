@@ -51,7 +51,7 @@ export default function EmptyState({
           {cta && (
             <button
               onClick={cta.onClick}
-              className="px-5 py-2 rounded-xl text-sm font-semibold transition-all duration-200 hover:opacity-90 active:scale-95"
+              className={`min-h-11 px-5 rounded-xl text-sm font-semibold ${cta.variant === "secondary" ? "" : "btn-3d"}`}
               style={
                 cta.variant === "secondary"
                   ? {
@@ -59,11 +59,7 @@ export default function EmptyState({
                       border: "1px solid var(--color-border)",
                       color: "var(--color-secondary)",
                     }
-                  : {
-                      background: "var(--color-accent-blue)",
-                      color: "#fff",
-                      boxShadow: "0 0 16px rgba(59,130,246,0.3)",
-                    }
+                  : undefined
               }
             >
               {cta.label}
@@ -72,7 +68,7 @@ export default function EmptyState({
           {secondaryCta && (
             <button
               onClick={secondaryCta.onClick}
-              className="px-5 py-2 rounded-xl text-sm transition-all duration-200 hover:opacity-80"
+              className="min-h-11 px-5 rounded-xl text-sm"
               style={{
                 background: "transparent",
                 border: "1px solid var(--color-border)",

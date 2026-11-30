@@ -34,24 +34,29 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const urlToOpen = self.location.origin + "/";
+  const code = event.notification.data && event.notification.data.tracking_code;
+  const path = code ? "/?code=" + encodeURIComponent(code) : "/";
+  const urlToOpen = new URL(path, self.location.origin).href;
 
-  event.waitUntil(
-    clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then((clientList) => {
-        // Focus tab đang mở nếu có
-        for (const client of clientList) {
-          if (client.url.startsWith(self.location.origin) && "focus" in client) {
-            return client.focus();
-          }
-        }
-        // Mở tab mới
-        if (clients.openWindow) {
-          return clients.openWindow(urlToOpen);
-        }
-      })
-  );
+  event.waitUntil((async () => {
+    const clientList = await clients.matchAll({
+      type: "window",
+      includeUncontrolled: true,
+    });
+    const existing = clientList.find((client) =>
+      client.url.startsWith(self.location.origin)
+    );
+    if (existing) {
+      if ("focus" in existing) await existing.focus();
+      if (code && typeof existing.navigate === "function") {
+        await existing.navigate(urlToOpen);
+        return;
+      }
+      existing.postMessage({ type: "OPEN_TRACKING", code: code || "" });
+      return;
+    }
+    if (clients.openWindow) await clients.openWindow(urlToOpen);
+  })());
 });
 
 // Background sync - đồng bộ khi có mạng trở lại (optional)

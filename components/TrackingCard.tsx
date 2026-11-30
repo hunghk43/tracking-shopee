@@ -194,7 +194,7 @@ export default function TrackingCard({
 
           {/* Row 2: Tracking code */}
           <div
-            className="font-mono text-sm truncate mb-1 cursor-pointer hover:underline"
+            className="font-mono text-[15px] font-semibold truncate mb-1 cursor-pointer hover:underline"
             style={{ color: "var(--color-accent-blue)" }}
             onClick={handleCopy}
             title="Click để copy mã vận đơn"
@@ -246,12 +246,12 @@ export default function TrackingCard({
         </div>
 
         {/* Quick Action Bar */}
-        <div className="shrink-0 flex flex-col gap-1">
+        <div className="shrink-0 hidden sm:flex flex-col gap-1">
           {onRefresh && (
             <button
               onClick={(e) => { e.stopPropagation(); onRefresh(e); }}
               className="w-7 h-7 flex items-center justify-center rounded-lg transition-all duration-150 text-xs
-                opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 hover:scale-110"
+                opacity-0 group-hover:opacity-100 hover:scale-110"
               style={{ background: "#EFF6FF", color: "#2563EB" }}
               title="Làm mới"
               aria-label="Làm mới đơn"
@@ -263,7 +263,7 @@ export default function TrackingCard({
             <button
               onClick={(e) => { e.stopPropagation(); onEditNote(e); }}
               className="w-7 h-7 flex items-center justify-center rounded-lg transition-all duration-150 text-xs
-                opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 hover:scale-110"
+                opacity-0 group-hover:opacity-100 hover:scale-110"
               style={{ background: "#F3F4F6", color: "#374151" }}
               title="Sửa ghi chú"
               aria-label="Sửa ghi chú"
@@ -274,7 +274,7 @@ export default function TrackingCard({
           <button
             onClick={(e) => { e.stopPropagation(); onDelete(e); }}
             className="w-7 h-7 flex items-center justify-center rounded-lg transition-all duration-150 text-xs
-              opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 hover:scale-110"
+              opacity-0 group-hover:opacity-100 hover:scale-110"
             style={{ background: "#FEE2E2", color: "#DC2626" }}
             title="Xóa"
             aria-label="Xóa đơn"

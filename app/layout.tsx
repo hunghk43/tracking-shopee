@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
+
+const beVietnam = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Theo dõi vận đơn | GHN · SPX",
@@ -9,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f172a",
+  themeColor: "#F4F6F8",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -21,11 +28,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" className="dark">
+    <html lang="vi">
       <head>
         <link rel="icon" href="/favicon.ico" />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className={`${beVietnam.className} antialiased`}>{children}</body>
     </html>
   );
 }

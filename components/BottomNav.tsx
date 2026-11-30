@@ -47,7 +47,7 @@ export default function BottomNav({
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-30 sm:hidden glass"
+      className="dock fixed bottom-0 left-0 right-0 z-30 sm:hidden"
       style={{
         borderTop: "1px solid var(--color-border)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
@@ -59,14 +59,14 @@ export default function BottomNav({
           <button
             key={item.label}
             onClick={item.action}
-            className="relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-150 min-w-[52px]"
+            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 min-h-11 rounded-xl transition-all duration-150 ${item.active ? "dock-pill" : ""}`}
             style={{
               color: item.label === "Admin"
                 ? (item.active ? "var(--color-shopee)" : "rgba(251,146,60,0.7)")
                 : (item.active ? "var(--color-accent-blue)" : "var(--color-muted)"),
               background: item.label === "Admin"
                 ? (item.active ? "rgba(251,146,60,0.12)" : "transparent")
-                : (item.active ? "rgba(59,130,246,0.08)" : "transparent"),
+                : (item.active ? "#fff" : "transparent"),
             }}
             aria-label={item.label}
             aria-current={item.active ? "page" : undefined}

@@ -86,7 +86,7 @@ export default function StatsBar({ stats, filter, onFilter }: Props) {
 
   return (
     <div
-      className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"
+      className="flex gap-2 overflow-x-auto chip-scroll snap-x snap-mandatory pb-0.5 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 md:grid-cols-3 xl:grid-cols-5 sm:gap-3"
       role="group"
       aria-label="Bộ lọc theo trạng thái"
     >
@@ -100,68 +100,63 @@ export default function StatsBar({ stats, filter, onFilter }: Props) {
             onClick={() => onFilter(card.key)}
             aria-pressed={isActive}
             aria-label={`${card.label}: ${count} đơn`}
-            className="relative rounded-xl p-4 text-left cursor-pointer transition-all duration-200 overflow-hidden group"
+            className={`stat-card relative snap-start shrink-0 min-h-11 rounded-xl text-left cursor-pointer overflow-hidden sm:min-w-0 ${isActive ? "is-active" : ""}`}
             style={{
               background: isActive ? card.bgActive : "var(--color-card)",
               border: `1.5px solid ${isActive ? card.borderActive : "var(--color-border)"}`,
               boxShadow: isActive
-                ? `0 4px 16px ${card.accentColor}22, var(--shadow-card)`
-                : "var(--shadow-card)",
-              transform: isActive ? "scale(1.02)" : "scale(1)",
-            }}
-            onMouseEnter={(e) => {
-              if (!isActive) {
-                (e.currentTarget as HTMLElement).style.borderColor = card.accentColor + "80";
-                (e.currentTarget as HTMLElement).style.boxShadow = `0 4px 16px ${card.accentColor}18, var(--shadow-card)`;
-                (e.currentTarget as HTMLElement).style.transform = "scale(1.01)";
-                (e.currentTarget as HTMLElement).style.background = card.bgActive;
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isActive) {
-                (e.currentTarget as HTMLElement).style.borderColor = "var(--color-border)";
-                (e.currentTarget as HTMLElement).style.boxShadow = "var(--shadow-card)";
-                (e.currentTarget as HTMLElement).style.transform = "scale(1)";
-                (e.currentTarget as HTMLElement).style.background = "var(--color-card)";
-              }
+                ? `0 10px 22px ${card.accentColor}33, var(--shadow-card)`
+                : undefined,
             }}
           >
-            {/* Pulsing dot when active */}
             {isActive && (
               <span
-                className="absolute top-3 right-3 w-2 h-2 rounded-full pulse-dot"
+                className="absolute top-2 right-2 w-2 h-2 rounded-full pulse-dot"
                 style={{ background: card.accentColor }}
               />
             )}
 
-            {/* Icon */}
-            <div
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-lg mb-3 transition-colors"
-              style={{ background: card.iconBg }}
-            >
-              {card.icon}
-            </div>
+            <span className="flex sm:hidden items-center gap-2 px-3 py-2.5 pr-5">
+              <span
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0"
+                style={{ background: card.iconBg, boxShadow: "var(--shadow-inset)" }}
+              >
+                {card.icon}
+              </span>
+              <span
+                className="text-lg font-bold leading-none tabular-nums"
+                style={{ color: isActive ? card.accentColor : "var(--color-primary)" }}
+              >
+                {count}
+              </span>
+              <span
+                className="text-xs font-medium whitespace-nowrap"
+                style={{ color: isActive ? card.accentColor : "var(--color-muted)" }}
+              >
+                {card.label}
+              </span>
+            </span>
 
-            {/* Count */}
-            <div
-              className="text-2xl font-bold leading-none mb-1 tabular-nums"
-              style={{ color: isActive ? card.accentColor : "var(--color-primary)" }}
-            >
-              {count}
-            </div>
-
-            {/* Label */}
-            <div className="text-xs font-medium" style={{ color: isActive ? card.accentColor : "var(--color-muted)" }}>
-              {card.label}
-            </div>
-
-            {/* Active ring overlay */}
-            {isActive && (
-              <div
-                className="absolute inset-0 rounded-xl pointer-events-none"
-                style={{ boxShadow: `inset 0 0 0 1.5px ${card.borderActive}` }}
-              />
-            )}
+            <span className="hidden sm:block p-4">
+              <span
+                className="w-9 h-9 rounded-lg flex items-center justify-center text-lg mb-3"
+                style={{ background: card.iconBg, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7), var(--shadow-inset)" }}
+              >
+                {card.icon}
+              </span>
+              <span
+                className="block text-2xl font-bold leading-none mb-1 tabular-nums"
+                style={{ color: isActive ? card.accentColor : "var(--color-primary)" }}
+              >
+                {count}
+              </span>
+              <span
+                className="block text-xs font-medium"
+                style={{ color: isActive ? card.accentColor : "var(--color-muted)" }}
+              >
+                {card.label}
+              </span>
+            </span>
           </button>
         );
       })}

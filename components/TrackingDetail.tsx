@@ -253,18 +253,19 @@ export default function TrackingDetail({
     <div className="flex flex-col h-full">
       {/* ── Header ─────────────────────────────────────────── */}
       <div
-        className="flex items-center justify-between px-4 py-3 shrink-0"
+        className="detail-toolbar flex flex-wrap items-center justify-between gap-2 px-3 py-2 shrink-0 lg:px-4"
         style={{ borderBottom: "1px solid var(--color-border)" }}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 min-w-0">
           {!hideActions && (
             <button
               onClick={onClose}
-              className="text-xl w-8 h-8 flex items-center justify-center rounded-lg transition-colors hover:opacity-80"
-              style={{ color: "var(--color-muted)", background: "var(--color-border)" }}
+              className="min-h-11 px-3 rounded-xl text-sm font-semibold flex items-center transition-colors hover:opacity-80 lg:min-h-0 lg:h-8 lg:px-2 lg:text-xl lg:font-normal"
+              style={{ color: "var(--color-primary)", background: "var(--color-card)", boxShadow: "var(--shadow-card)" }}
               aria-label="Quay lại danh sách"
             >
-              ←
+              <span className="lg:hidden">← Danh sách</span>
+              <span className="hidden lg:inline">←</span>
             </button>
           )}
           <div>
@@ -289,7 +290,7 @@ export default function TrackingDetail({
                 else onRefresh();
               }}
               disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 min-h-11 px-3 rounded-xl text-xs font-medium transition-colors disabled:opacity-50 lg:min-h-0 lg:py-1.5"
               style={{
                 background: "rgba(59,130,246,0.12)",
                 color: "var(--color-accent-blue)",
@@ -306,7 +307,7 @@ export default function TrackingDetail({
             </button>
             <button
               onClick={onDelete}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
+              className="flex items-center justify-center min-h-11 min-w-11 px-2.5 rounded-xl text-xs font-medium transition-colors lg:min-h-0 lg:min-w-0 lg:py-1.5"
               style={{ background: "rgba(239,68,68,0.08)", color: "var(--color-accent-red)", border: "1px solid rgba(239,68,68,0.15)" }}
               aria-label="Xóa đơn hàng"
             >
