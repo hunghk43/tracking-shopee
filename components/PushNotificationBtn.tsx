@@ -4,17 +4,18 @@ import { useState, useEffect } from "react";
 
 interface Props {
   userId: string;
+  open: boolean;
+  onClose: () => void;
   onToast: (type: "success" | "error" | "info", title: string, msg?: string) => void;
 }
 
 type SupportState = "checking" | "unsupported" | "ios-not-installed" | "supported";
 
-export default function PushNotificationBtn({ userId, onToast }: Props) {
+export default function PushNotificationBtn({ userId, open, onClose, onToast }: Props) {
   const [supportState, setSupportState] = useState<SupportState>("checking");
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [showTooltip, setShowTooltip] = useState(false);
 
   useEffect(() => {
     detectSupport();
@@ -128,141 +129,129 @@ export default function PushNotificationBtn({ userId, onToast }: Props) {
     }
   }
 
-  // Đang check
-  if (supportState === "checking") return null;
+  if (!open) return null;
 
-  // Shared tooltip panel style
-  const tooltipStyle: React.CSSProperties = {
-    background: "var(--color-surface)",
-    border: "1px solid var(--color-border)",
-    boxShadow: "var(--shadow-panel)",
-  };
-
-  // iOS chưa cài lên màn hình chính
-  if (supportState === "ios-not-installed") {
-    return (
-      <div className="relative">
+  let body: React.ReactNode;
+  if (supportState === "checking") {
+    body = (
+      <p className="text-sm" style={{ color: "var(--color-muted)" }}>
+        Đang kiểm tra thông báo trên máy này…
+      </p>
+    );
+  } else if (supportState === "ios-not-installed") {
+    body = (
+      <>
+        <p className="text-sm font-semibold mb-2" style={{ color: "var(--color-primary)" }}>
+          Cài web lên màn hình chính
+        </p>
+        <p className="text-sm mb-3" style={{ color: "var(--color-secondary)" }}>
+          Safari trên iPhone chỉ nhận thông báo sau khi app nằm trên màn hình chính.
+        </p>
+        <ol className="text-sm space-y-2" style={{ color: "var(--color-secondary)" }}>
+          <li>1. Nhấn nút Share ở thanh Safari.</li>
+          <li>2. Chọn Add to Home Screen.</li>
+          <li>3. Mở app từ màn hình chính, rồi bật thông báo ở đây.</li>
+        </ol>
+      </>
+    );
+  } else if (supportState === "unsupported") {
+    body = (
+      <>
+        <p className="text-sm font-semibold mb-1" style={{ color: "var(--color-primary)" }}>
+          Trình duyệt này chưa nhận được thông báo
+        </p>
+        <p className="text-sm" style={{ color: "var(--color-secondary)" }}>
+          Mở app bằng Chrome hoặc Edge, rồi bật thông báo lại.
+        </p>
+      </>
+    );
+  } else if (permission === "denied") {
+    body = (
+      <>
+        <p className="text-sm font-semibold mb-2" style={{ color: "var(--color-accent-red)" }}>
+          Thông báo đang bị chặn
+        </p>
+        <p className="text-sm" style={{ color: "var(--color-secondary)" }}>
+          Trên Chrome: nhấn ổ khóa cạnh địa chỉ, chọn Notifications, rồi Allow. Quay lại app và mở mục này lần nữa.
+        </p>
+      </>
+    );
+  } else if (subscribed) {
+    body = (
+      <>
+        <p className="text-sm font-semibold mb-1" style={{ color: "var(--color-accent-green)" }}>
+          Đang bật
+        </p>
+        <p className="text-sm mb-4" style={{ color: "var(--color-secondary)" }}>
+          Bạn nhận thông báo khi đơn SPX đổi trạng thái. Đơn GHN không tự cập nhật.
+        </p>
         <button
-          onClick={() => setShowTooltip(!showTooltip)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
-          style={{ background: "rgba(234,88,12,0.08)", border: "1px solid rgba(234,88,12,0.25)", color: "var(--color-accent-orange)" }}
+          onClick={unsubscribe}
+          disabled={loading}
+          className="min-h-11 w-full rounded-xl text-sm font-semibold disabled:opacity-50"
+          style={{
+            background: "var(--color-card)",
+            border: "1px solid var(--color-border)",
+            color: "var(--color-secondary)",
+            boxShadow: "var(--shadow-card)",
+          }}
         >
-          🔕 <span className="hidden sm:inline">Thông báo</span>
+          {loading ? "Đang tắt…" : "Tắt thông báo"}
         </button>
-
-        {showTooltip && (
-          <div className="absolute right-0 top-10 w-72 rounded-xl p-4 shadow-2xl z-50 fade-in" style={tooltipStyle}>
-            <button
-              onClick={() => setShowTooltip(false)}
-              className="absolute top-2 right-3 text-lg transition-colors hover:opacity-60"
-              style={{ color: "var(--color-muted)" }}
-            >×</button>
-            <p className="text-sm font-semibold mb-2" style={{ color: "var(--color-primary)" }}>📱 Cài web lên màn hình chính</p>
-            <p className="text-xs mb-3" style={{ color: "var(--color-secondary)" }}>
-              Safari trên iPhone/iPad yêu cầu cài web lên màn hình chính mới nhận được thông báo.
-            </p>
-            <ol className="text-xs space-y-1.5" style={{ color: "var(--color-secondary)" }}>
-              <li className="flex gap-2">
-                <span className="font-bold shrink-0" style={{ color: "var(--color-accent-blue)" }}>1.</span>
-                Nhấn nút <span className="px-1 rounded" style={{ background: "var(--color-border)" }}>⎙ Share</span> ở thanh Safari
-              </li>
-              <li className="flex gap-2">
-                <span className="font-bold shrink-0" style={{ color: "var(--color-accent-blue)" }}>2.</span>
-                Chọn <span className="px-1 rounded" style={{ background: "var(--color-border)" }}>Add to Home Screen</span>
-              </li>
-              <li className="flex gap-2">
-                <span className="font-bold shrink-0" style={{ color: "var(--color-accent-blue)" }}>3.</span>
-                Mở app từ màn hình chính → bật thông báo
-              </li>
-            </ol>
-          </div>
-        )}
-      </div>
+      </>
     );
-  }
-
-  // Trình duyệt không hỗ trợ
-  if (supportState === "unsupported") {
-    return (
-      <div className="relative">
+  } else {
+    body = (
+      <>
+        <p className="text-sm mb-4" style={{ color: "var(--color-secondary)" }}>
+          Bật để nhận thông báo khi đơn SPX đổi trạng thái, kể cả lúc app đang đóng.
+        </p>
         <button
-          onClick={() => setShowTooltip(!showTooltip)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-help transition-all hover:opacity-80"
-          style={{ background: "var(--color-border)", border: "1px solid var(--color-border)", color: "var(--color-muted)" }}
-          title="Trình duyệt không hỗ trợ thông báo"
+          onClick={subscribe}
+          disabled={loading}
+          className="btn-3d min-h-11 w-full rounded-xl text-sm font-semibold disabled:opacity-50"
         >
-          🔕 <span className="hidden sm:inline">Thông báo</span>
+          {loading ? "Đang bật…" : "Bật thông báo"}
         </button>
-        {showTooltip && (
-          <div className="absolute right-0 top-10 w-64 rounded-xl p-4 shadow-2xl z-50 fade-in" style={tooltipStyle}>
-            <button onClick={() => setShowTooltip(false)} className="absolute top-2 right-3 text-lg hover:opacity-60" style={{ color: "var(--color-muted)" }}>×</button>
-            <p className="text-sm font-semibold mb-1" style={{ color: "var(--color-primary)" }}>Trình duyệt chưa hỗ trợ</p>
-            <p className="text-xs" style={{ color: "var(--color-secondary)" }}>Dùng Chrome hoặc Edge để nhận thông báo push.</p>
-          </div>
-        )}
-      </div>
+      </>
     );
   }
 
-  // Đã subscribe
-  if (subscribed) {
-    return (
-      <button
-        onClick={unsubscribe}
-        disabled={loading}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80 disabled:opacity-50"
-        style={{ background: "rgba(22,163,74,0.08)", border: "1px solid rgba(22,163,74,0.25)", color: "var(--color-accent-green)" }}
-        title="Thông báo chỉ khi đơn SPX đổi trạng thái. Bấm để tắt."
-      >
-        {loading
-          ? <span className="w-3.5 h-3.5 border-2 rounded-full animate-spin" style={{ borderColor: "rgba(22,163,74,0.3)", borderTopColor: "var(--color-accent-green)" }} />
-          : "🔔"
-        }
-        <span className="hidden sm:inline">Đang bật</span>
-      </button>
-    );
-  }
-
-  // Bị chặn
-  if (permission === "denied") {
-    return (
-      <div className="relative">
-        <button
-          onClick={() => setShowTooltip(!showTooltip)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
-          style={{ background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.2)", color: "var(--color-accent-red)" }}
-        >
-          🚫 <span className="hidden sm:inline">Bị chặn</span>
-        </button>
-        {showTooltip && (
-          <div className="absolute right-0 top-10 w-72 rounded-xl p-4 shadow-2xl z-50 fade-in" style={tooltipStyle}>
-            <button onClick={() => setShowTooltip(false)} className="absolute top-2 right-3 text-lg hover:opacity-60" style={{ color: "var(--color-muted)" }}>×</button>
-            <p className="text-sm font-semibold mb-2" style={{ color: "var(--color-primary)" }}>🚫 Thông báo bị chặn</p>
-            <p className="text-xs mb-2" style={{ color: "var(--color-secondary)" }}>Cần cho phép thủ công trong trình duyệt:</p>
-            <p className="text-xs" style={{ color: "var(--color-secondary)" }}>
-              Chrome: click 🔒 trên thanh địa chỉ → <span style={{ color: "var(--color-primary)" }}>Notifications</span> → <span style={{ color: "var(--color-accent-green)" }}>Allow</span>
-            </p>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // Chưa subscribe — trạng thái mặc định
   return (
-    <button
-      onClick={subscribe}
-      disabled={loading}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80 disabled:opacity-50"
-      style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-secondary)" }}
-      title="Bật thông báo khi đơn SPX đổi trạng thái. Đơn GHN không tự cập nhật."
-    >
-      {loading
-        ? <span className="w-3.5 h-3.5 border-2 rounded-full animate-spin" style={{ borderColor: "rgba(107,114,128,0.3)", borderTopColor: "var(--color-muted)" }} />
-        : "🔕"
-      }
-      <span className="hidden sm:inline">Thông báo</span>
-    </button>
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center sm:justify-center" role="presentation">
+      <button
+        className="absolute inset-0"
+        style={{ background: "rgba(15, 23, 42, 0.4)" }}
+        onClick={onClose}
+        aria-label="Đóng thông báo"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Thông báo"
+        className="surface-float relative w-full rounded-t-3xl px-4 pt-3 slide-in-up sm:max-w-sm sm:rounded-3xl sm:fade-in-scale"
+        style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom, 0px))" }}
+      >
+        <div
+          className="mx-auto mb-3 h-1.5 w-10 rounded-full sm:hidden"
+          style={{ background: "var(--color-border)" }}
+        />
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="text-base font-bold" style={{ color: "var(--color-primary)" }}>
+            Thông báo
+          </h2>
+          <button
+            onClick={onClose}
+            className="min-h-11 min-w-11 rounded-xl text-lg"
+            style={{ color: "var(--color-muted)" }}
+            aria-label="Đóng"
+          >
+            ×
+          </button>
+        </div>
+        {body}
+      </div>
+    </div>
   );
 }
 

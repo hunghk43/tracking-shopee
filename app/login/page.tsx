@@ -72,14 +72,8 @@ export default function LoginPage() {
     forgot: "Quên mật khẩu",
   };
 
-  const inputStyle = {
-    background: "var(--color-bg)",
-    border: "1px solid var(--color-border)",
-    color: "var(--color-primary)",
-  };
-
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4" style={{ background: "var(--color-bg)" }}>
+    <div className="min-h-screen flex flex-col items-center justify-center p-4">
       {/* Logo */}
       <div className="text-center mb-8">
         <div className="text-5xl mb-3">📦</div>
@@ -89,8 +83,8 @@ export default function LoginPage() {
 
       {/* Card */}
       <div
-        className="w-full max-w-sm rounded-2xl shadow-xl overflow-hidden"
-        style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", boxShadow: "var(--shadow-modal)" }}
+        className="surface-float w-full max-w-sm rounded-3xl overflow-hidden"
+        style={{ border: "1px solid var(--color-border)" }}
       >
         {/* Tab bar */}
         {mode !== "forgot" && (
@@ -125,8 +119,8 @@ export default function LoginPage() {
               placeholder="your@email.com"
               required
               autoComplete="email"
-              className="w-full rounded-xl px-4 py-2.5 text-sm transition-colors focus:outline-none"
-              style={inputStyle}
+              className="surface-inset w-full min-h-11 rounded-xl px-4 text-base focus:outline-none"
+              style={{ color: "var(--color-primary)" }}
             />
           </div>
 
@@ -143,8 +137,8 @@ export default function LoginPage() {
                   required
                   minLength={6}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  className="w-full rounded-xl px-4 py-2.5 pr-11 text-sm transition-colors focus:outline-none"
-                  style={inputStyle}
+                  className="surface-inset w-full min-h-11 rounded-xl px-4 pr-11 text-base focus:outline-none"
+                  style={{ color: "var(--color-primary)" }}
                 />
                 <button
                   type="button"
@@ -169,8 +163,8 @@ export default function LoginPage() {
                 placeholder="••••••••"
                 required
                 autoComplete="new-password"
-                className="w-full rounded-xl px-4 py-2.5 text-sm transition-colors focus:outline-none"
-                style={inputStyle}
+                className="surface-inset w-full min-h-11 rounded-xl px-4 text-base focus:outline-none"
+                style={{ color: "var(--color-primary)" }}
               />
             </div>
           )}
@@ -211,8 +205,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 hover:opacity-90"
-            style={{ background: "var(--color-accent-blue)", color: "#fff" }}
+            className="btn-3d w-full min-h-11 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? (
               <>
@@ -236,7 +229,7 @@ export default function LoginPage() {
         </form>
       </div>
 
-      <p className="text-xs mt-6 text-center" style={{ color: "var(--color-border)" }}>
+      <p className="text-xs mt-6 text-center" style={{ color: "var(--color-muted)" }}>
         📦 Theo dõi vận đơn · GHN + SPX · Miễn phí
       </p>
     </div>

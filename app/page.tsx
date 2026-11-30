@@ -135,7 +135,10 @@ export default function HomePage() {
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [bulkDeleteCheckedLoading, setBulkDeleteCheckedLoading] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   const detailPanelRef = useRef<HTMLDivElement>(null);
+  const trackingsRef = useRef<Tracking[]>([]);
+  const pendingCodeRef = useRef<string | null>(null);
 
   const userId = user?.id ?? "";
   useFaviconBadge(stats.in_transit);
@@ -154,18 +157,40 @@ export default function HomePage() {
       if (!res.ok) throw new Error("Lỗi tải dữ liệu");
       const data = await res.json();
       const newTrackings: Tracking[] = data.trackings || [];
+      const prevList = trackingsRef.current;
+      const prevMap = new Map(prevList.map(t => [t.id, t.last_status]));
+      const changed = prevList.length
+        ? newTrackings.filter(
+            t => prevMap.has(t.id) && prevMap.get(t.id) !== t.last_status,
+          )
+        : [];
 
-      setTrackings(prev => {
-        const prevMap = new Map(prev.map(t => [t.id, t.last_status]));
-        const changed = newTrackings
-          .filter(t => prevMap.has(t.id) && prevMap.get(t.id) !== t.last_status)
-          .map(t => t.id);
-        if (changed.length > 0) {
-          setUpdatedIds(new Set(changed));
-          setTimeout(() => setUpdatedIds(new Set()), 3000);
-        }
-        return newTrackings;
-      });
+      trackingsRef.current = newTrackings;
+      setTrackings(newTrackings);
+      if (changed.length > 0) {
+        const first = changed[0];
+        setUpdatedIds(new Set(changed.map(t => t.id)));
+        setTimeout(() => setUpdatedIds(new Set()), 3000);
+        addToastWithAction(
+          "info",
+          changed.length === 1
+            ? `Đơn #${first.display_id} vừa cập nhật`
+            : `${changed.length} đơn vừa cập nhật`,
+          changed.length === 1
+            ? (first.last_status || undefined)
+            : "Chạm Xem để mở đơn mới nhất",
+          {
+            label: "Xem",
+            onClick: () => {
+              setSelectedTracking(first);
+              setDetailResult(null);
+              document
+                .getElementById(`tracking-card-${first.id}`)
+                ?.scrollIntoView({ behavior: "smooth", block: "center" });
+            },
+          },
+        );
+      }
 
       setStats(data.stats || {});
       markUpdated();
@@ -183,6 +208,44 @@ export default function HomePage() {
   }, [userId]);
 
   useEffect(() => { if (userId) loadData(); }, [userId, loadData]);
+
+  useEffect(() => {
+    trackingsRef.current = trackings;
+  }, [trackings]);
+
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("code");
+    if (fromUrl) pendingCodeRef.current = fromUrl;
+
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; code?: string } | null;
+      if (data?.type !== "OPEN_TRACKING" || !data.code) return;
+      pendingCodeRef.current = data.code;
+      const found = trackingsRef.current.find(
+        t => t.tracking_code.toUpperCase() === data.code!.toUpperCase(),
+      );
+      if (found) {
+        pendingCodeRef.current = null;
+        setSelectedTracking(found);
+        setDetailResult(null);
+      }
+    };
+
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    const code = pendingCodeRef.current;
+    if (!code || trackings.length === 0) return;
+    const found = trackings.find(
+      t => t.tracking_code.toUpperCase() === code.toUpperCase(),
+    );
+    if (!found) return;
+    pendingCodeRef.current = null;
+    setSelectedTracking(found);
+    setDetailResult(null);
+  }, [trackings]);
 
   useEffect(() => {
     if (!userId) return;
@@ -486,8 +549,22 @@ export default function HomePage() {
 
           {/* Actions */}
           <div className="flex items-center gap-1.5">
-            {userId && <PushNotificationBtn userId={userId} onToast={addToast} />}
             {userId && <CronStatusBar userId={userId} />}
+
+            <button
+              type="button"
+              onClick={() => setNotifyOpen(true)}
+              className="hidden sm:flex min-h-11 items-center gap-1.5 px-3 rounded-xl text-xs font-medium"
+              style={{
+                background: "var(--color-surface)",
+                border: "1px solid var(--color-border)",
+                color: "var(--color-secondary)",
+                boxShadow: "var(--shadow-card)",
+              }}
+              aria-label="Thông báo"
+            >
+              🔔 <span>Thông báo</span>
+            </button>
 
             <button
               onClick={() => setQuickTrackModal(true)}
@@ -523,8 +600,7 @@ export default function HomePage() {
             <button
               onClick={() => setAddModal(true)}
               disabled={stats.total >= MAX_TRACKINGS}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 hover:opacity-90 disabled:opacity-40"
-              style={{ background: "var(--color-accent-blue)", color: "#fff" }}
+              className="btn-3d flex items-center justify-center gap-1.5 min-h-11 px-3.5 rounded-xl text-xs font-semibold disabled:opacity-40"
               aria-label="Thêm đơn mới"
             >
               ➕ <span className="hidden sm:inline">Thêm</span>
@@ -534,7 +610,7 @@ export default function HomePage() {
             <div className="relative">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg transition-all duration-200 hover:opacity-80"
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-xl transition-all duration-200 hover:opacity-80 sm:min-h-8 sm:min-w-8"
                 style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)" }}
                 title={user?.email}
                 aria-label="Menu tài khoản"
@@ -612,13 +688,13 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Stats */}
-        <div className="mb-4">
+        {/* Stats — hidden on phones while a parcel is open, so the detail starts under the header */}
+        <div className={`mb-4 ${showPanel ? "hidden lg:block" : ""}`}>
           <StatsBar stats={stats} filter={filter} onFilter={(f) => { setFilter(f); setSelectedTracking(null); setDetailResult(null); }} />
         </div>
 
         {/* Capacity bar */}
-        <div className="mb-4 flex items-center gap-3 px-1">
+        <div className={`mb-4 flex items-center gap-3 px-1 ${showPanel ? "hidden lg:block" : ""}`}>
           <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: "var(--color-surface)" }}>
             <div
               className="h-full rounded-full transition-all duration-700"
@@ -647,10 +723,9 @@ export default function HomePage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm mã vận đơn, ghi chú, trạng thái…"
-                className="w-full rounded-xl px-4 py-2.5 pl-9 text-sm focus:outline-none transition-all duration-200"
+                className="surface-inset w-full min-h-11 rounded-xl px-4 py-2.5 pl-9 text-base sm:text-sm focus:outline-none transition-all duration-200"
                 style={{
-                  background: "var(--color-surface)",
-                  border: `1px solid ${searchQuery ? "var(--color-accent-blue)" : "var(--color-border)"}`,
+                  borderColor: searchQuery ? "var(--color-accent-blue)" : undefined,
                   color: "var(--color-primary)",
                 }}
                 aria-label="Tìm kiếm đơn hàng"
@@ -668,12 +743,12 @@ export default function HomePage() {
             </div>
 
             {/* Filter row: sort + bulk delete */}
-            <div className="flex gap-2 mb-3 flex-wrap">
+            <div className="flex gap-2 mb-3 flex-nowrap overflow-x-auto chip-scroll">
               <select
                 value={carrierFilter}
                 onChange={(e) => setCarrierFilter(e.target.value as "all" | "ghn" | "spx")}
-                className="rounded-xl px-2.5 py-2 text-xs focus:outline-none cursor-pointer transition-all"
-                style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-secondary)" }}
+                className="surface-inset shrink-0 min-h-11 rounded-xl px-3 text-base sm:text-sm focus:outline-none cursor-pointer"
+                style={{ color: "var(--color-secondary)" }}
                 aria-label="Lọc theo hãng"
               >
                 <option value="all">Tất cả hãng</option>
@@ -684,8 +759,8 @@ export default function HomePage() {
               <select
                 value={sortMode}
                 onChange={(e) => setSortMode(e.target.value as typeof sortMode)}
-                className="rounded-xl px-2.5 py-2 text-xs focus:outline-none cursor-pointer transition-all"
-                style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-secondary)" }}
+                className="surface-inset shrink-0 min-h-11 rounded-xl px-3 text-base sm:text-sm focus:outline-none cursor-pointer"
+                style={{ color: "var(--color-secondary)" }}
                 aria-label="Sắp xếp đơn hàng"
               >
                 <option value="default">📦 Mặc định</option>
@@ -697,7 +772,7 @@ export default function HomePage() {
               {filter === "delivered" && stats.delivered > 0 && (
                 <button
                   onClick={() => setBulkDeleteType("delivered")}
-                  className="px-3 py-2 rounded-xl text-xs font-medium transition-all hover:opacity-80"
+                  className="shrink-0 min-h-11 px-3 rounded-xl text-xs font-medium"
                   style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", color: "var(--color-accent-red)" }}
                 >
                   Ẩn tất cả đã giao
@@ -706,7 +781,7 @@ export default function HomePage() {
               {filter === "cancelled" && stats.cancelled > 0 && (
                 <button
                   onClick={() => setBulkDeleteType("cancelled")}
-                  className="px-3 py-2 rounded-xl text-xs font-medium transition-all hover:opacity-80"
+                  className="shrink-0 min-h-11 px-3 rounded-xl text-xs font-medium"
                   style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", color: "var(--color-accent-red)" }}
                 >
                   Ẩn tất cả đã hủy
@@ -715,7 +790,7 @@ export default function HomePage() {
               {filter === "returned" && stats.returned > 0 && (
                 <button
                   onClick={() => setBulkDeleteType("returned")}
-                  className="px-3 py-2 rounded-xl text-xs font-medium transition-all hover:opacity-80"
+                  className="shrink-0 min-h-11 px-3 rounded-xl text-xs font-medium"
                   style={{ background: "rgba(217,119,6,0.08)", border: "1px solid rgba(217,119,6,0.25)", color: "var(--color-accent-yellow)" }}
                 >
                   Ẩn tất cả hoàn hàng
@@ -759,30 +834,17 @@ export default function HomePage() {
                 />
               )
             ) : (
-              <div className="space-y-2">
-                {sortedTrackings.map((t) => (
+              <div className="space-y-2.5">
+                {sortedTrackings.map((t, i) => (
                   <div
                     key={t.id}
-                    className={`group relative rounded-xl transition-all duration-200 cursor-pointer ${updatedIds.has(t.id) ? "tracking-updated" : ""}`}
+                    id={`tracking-card-${t.id}`}
+                    className={`tracking-row group relative rounded-xl cursor-pointer ${i < 8 ? "fade-in" : ""} ${updatedIds.has(t.id) ? "tracking-updated" : ""}`}
                     style={{
-                      background: selectedTracking?.id === t.id ? "rgba(59,130,246,0.06)" : "var(--color-card)",
-                      border: `1px solid ${selectedTracking?.id === t.id ? "rgba(59,130,246,0.4)" : "var(--color-border)"}`,
-                      boxShadow: "var(--shadow-card)",
-                      transform: "translateY(0)",
-                    }}
-                    onMouseEnter={(e) => {
-                      if (selectedTracking?.id !== t.id) {
-                        e.currentTarget.style.transform = "translateY(-2px)";
-                        e.currentTarget.style.borderColor = "rgba(59,130,246,0.3)";
-                        e.currentTarget.style.boxShadow = "0 4px 20px rgba(0,0,0,0.3)";
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (selectedTracking?.id !== t.id) {
-                        e.currentTarget.style.transform = "translateY(0)";
-                        e.currentTarget.style.borderColor = "var(--color-border)";
-                        e.currentTarget.style.boxShadow = "var(--shadow-card)";
-                      }
+                      animationDelay: i < 8 ? `${i * 30}ms` : undefined,
+                      background: selectedTracking?.id === t.id ? "rgba(37,99,235,0.06)" : "var(--color-card)",
+                      border: `1px solid ${selectedTracking?.id === t.id ? "rgba(37,99,235,0.45)" : "var(--color-border)"}`,
+                      boxShadow: selectedTracking?.id === t.id ? "var(--shadow-panel)" : undefined,
                     }}
                     onClick={() => {
                       if (selectedTracking?.id !== t.id) {
@@ -823,7 +885,7 @@ export default function HomePage() {
           {showPanel && (
             <div
               ref={detailPanelRef}
-              className="flex-1 min-w-0 w-full lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-76px)] rounded-2xl overflow-hidden lg:slide-in-right slide-in-up"
+              className="surface-float flex-1 min-w-0 w-full lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-76px)] rounded-2xl overflow-visible lg:overflow-hidden lg:slide-in-right slide-in-up"
               style={{
                 background: "var(--color-surface)",
                 border: "1px solid var(--color-border)",
@@ -846,22 +908,6 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* Mobile back button when viewing detail */}
-      {showPanel && (
-        <div
-          className="lg:hidden fixed left-4 z-40"
-          style={{ bottom: checkedIds.size > 0 ? "calc(72px + 60px)" : "72px" }}
-        >
-          <button
-            onClick={() => { setSelectedTracking(null); setDetailResult(null); }}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium shadow-xl transition-all hover:opacity-90"
-            style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-primary)", boxShadow: "var(--shadow-modal)" }}
-          >
-            ← Danh sách
-          </button>
-        </div>
-      )}
-
       {/* Bulk action toolbar */}
       <BulkToolbar
         selectedItems={checkedTrackings}
@@ -870,11 +916,21 @@ export default function HomePage() {
         onExportCSV={() => { exportTrackingsCSV(checkedTrackings); addToast("success", `Đã xuất ${checkedTrackings.length} đơn`); }}
       />
 
+      {userId && (
+        <PushNotificationBtn
+          userId={userId}
+          open={notifyOpen}
+          onClose={() => setNotifyOpen(false)}
+          onToast={addToast}
+        />
+      )}
+
       {/* Bottom Nav (mobile only) */}
       <BottomNav
         onOpenTrackings={() => { setSelectedTracking(null); setDetailResult(null); }}
         onOpenQuickTrack={() => setQuickTrackModal(true)}
         onOpenAdd={() => setAddModal(true)}
+        onOpenNotifications={() => setNotifyOpen(true)}
         onOpenSettings={() => router.push("/settings")}
         onOpenAdmin={() => router.push("/admin")}
         isAdmin={user?.email?.toLowerCase() === (process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "hoangkimhung2004@gmail.com").toLowerCase()}

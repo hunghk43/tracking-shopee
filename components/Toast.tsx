@@ -30,7 +30,15 @@ const BORDER_COLORS: Record<ToastItem["type"], string> = {
   warning: "var(--color-accent-yellow)",
 };
 
-function ToastItemComponent({ toast, onRemove }: { toast: ToastItem; onRemove: (id: string) => void }) {
+function ToastItemComponent({
+  toast,
+  onRemove,
+  placement,
+}: {
+  toast: ToastItem;
+  onRemove: (id: string) => void;
+  placement: "mobile" | "desktop";
+}) {
   const [exiting, setExiting] = useState(false);
 
   const handleRemove = useCallback(() => {
@@ -48,13 +56,14 @@ function ToastItemComponent({ toast, onRemove }: { toast: ToastItem; onRemove: (
     <div
       role="alert"
       aria-live="polite"
-      className={`flex items-start gap-3 rounded-xl p-4 w-full min-w-[280px] max-w-[380px] cursor-pointer backdrop-blur-sm
-        ${exiting ? "toast-out" : "toast-in"}`}
+      className={`surface-float flex items-start gap-3 rounded-2xl p-4 w-full cursor-pointer
+        ${placement === "desktop" ? "min-w-[280px] max-w-[380px]" : ""}
+        ${exiting
+          ? (placement === "mobile" ? "toast-out-down" : "toast-out")
+          : (placement === "mobile" ? "toast-in-up" : "toast-in")}`}
       style={{
-        background: "var(--color-card)",
         border: `1px solid ${BORDER_COLORS[toast.type]}40`,
         borderLeft: `3px solid ${BORDER_COLORS[toast.type]}`,
-        boxShadow: "var(--shadow-modal)",
       }}
       onClick={handleRemove}
     >
@@ -96,14 +105,18 @@ export default function ToastContainer({ toasts, onRemove }: Props) {
       <div className="fixed top-4 right-4 z-50 hidden sm:flex flex-col gap-2 max-w-[calc(100vw-2rem)]"
         aria-label="Thông báo" role="region">
         {toasts.map((t) => (
-          <ToastItemComponent key={t.id} toast={t} onRemove={onRemove} />
+          <ToastItemComponent key={t.id} toast={t} onRemove={onRemove} placement="desktop" />
         ))}
       </div>
-      {/* Mobile: bottom, avoids BottomNav */}
-      <div className="fixed bottom-[72px] left-4 right-4 z-50 flex sm:hidden flex-col gap-2"
-        aria-label="Thông báo" role="region">
+      {/* Mobile: above the bottom dock, including the home-indicator inset */}
+      <div
+        className="fixed left-3 right-3 z-50 flex sm:hidden flex-col gap-2"
+        style={{ bottom: "calc(76px + env(safe-area-inset-bottom, 0px))" }}
+        aria-label="Thông báo"
+        role="region"
+      >
         {toasts.map((t) => (
-          <ToastItemComponent key={t.id} toast={t} onRemove={onRemove} />
+          <ToastItemComponent key={t.id} toast={t} onRemove={onRemove} placement="mobile" />
         ))}
       </div>
     </>

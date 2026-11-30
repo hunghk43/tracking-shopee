@@ -224,7 +224,7 @@ export default function CronStatusBar({ userId }: Props) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
+        className="flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-2.5 rounded-xl text-xs font-medium transition-all hover:opacity-80 sm:min-h-0 sm:min-w-0 sm:py-1.5"
         style={btnStyle}
         title={countdown ? `Quét tiếp theo: ${countdown}` : "Xem trạng thái tự động quét"}
       >
