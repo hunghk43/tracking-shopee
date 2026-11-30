@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import type { Tracking } from "@/types";
+import AppIcon from "./AppIcon";
 
 interface Props {
   selectedItems: Tracking[];
@@ -67,7 +68,8 @@ export default function BulkToolbar({
           style={{ background: "rgba(6,182,212,0.1)", color: "var(--color-accent-cyan)", border: "1px solid rgba(6,182,212,0.2)" }}
           aria-label="Xuất CSV"
         >
-          📥 Xuất CSV
+          <AppIcon name="copy" size="xs" />
+          Xuất CSV
         </button>
 
         {/* Delete */}
@@ -77,7 +79,8 @@ export default function BulkToolbar({
           style={{ background: "rgba(239,68,68,0.1)", color: "var(--color-accent-red)", border: "1px solid rgba(239,68,68,0.2)" }}
           aria-label="Xóa đã chọn"
         >
-          🗑 Xóa đã chọn
+          <AppIcon name="trash" size="xs" />
+          Xóa đã chọn
         </button>
 
         {/* Clear */}

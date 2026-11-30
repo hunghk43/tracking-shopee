@@ -2,6 +2,34 @@
 
 import { useEffect } from "react";
 
+/**
+ * Vẽ dấu hộp cam lên canvas 32px, thay cho emoji favicon.
+ *
+ * @param ctx - Ngữ cảnh vẽ của canvas favicon.
+ */
+function drawPackageMark(ctx: CanvasRenderingContext2D): void {
+  const paint = ctx.createLinearGradient(4, 3, 28, 29);
+  paint.addColorStop(0, "#FF8A6A");
+  paint.addColorStop(1, "#E03E1F");
+  ctx.fillStyle = paint;
+  ctx.beginPath();
+  ctx.roundRect(3, 3, 26, 26, 8);
+  ctx.fill();
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1.6;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(16, 8);
+  ctx.lineTo(23, 12);
+  ctx.lineTo(16, 16);
+  ctx.lineTo(9, 12);
+  ctx.closePath();
+  ctx.moveTo(16, 16);
+  ctx.lineTo(16, 23);
+  ctx.stroke();
+}
+
 export function useFaviconBadge(count: number) {
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -12,11 +40,7 @@ export function useFaviconBadge(count: number) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Vẽ emoji base
-    ctx.font = "26px serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("📦", 16, 17);
+    drawPackageMark(ctx);
 
     if (count > 0) {
       const label = count > 99 ? "99+" : String(count);

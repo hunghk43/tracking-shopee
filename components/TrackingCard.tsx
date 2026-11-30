@@ -3,6 +3,7 @@
 import { useMemo, useState, useRef, useCallback } from "react";
 import type { Tracking } from "@/types";
 import { carrierDisplay } from "@/lib/tracker";
+import AppIcon from "./AppIcon";
 import StatusBadge from "./StatusBadge";
 
 interface Props {
@@ -121,7 +122,7 @@ export default function TrackingCard({
       {selected && (
         <div
           className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full"
-          style={{ background: "var(--color-accent-blue)" }}
+          style={{ background: "var(--color-shopee)" }}
         />
       )}
 
@@ -187,7 +188,7 @@ export default function TrackingCard({
                 style={{ background: "#FEE2E2", color: "#B91C1C", border: "1px solid #FECACA" }}
                 title="Đơn hàng trễ giao"
               >
-                ⚠ Trễ giao
+                <AppIcon name="warning" size="xs" /> Trễ giao
               </span>
             )}
           </div>
@@ -204,8 +205,9 @@ export default function TrackingCard({
 
           {/* Row 3: Nickname */}
           {t.nickname && (
-            <div className="text-xs truncate mb-1" style={{ color: "var(--color-muted)" }}>
-              📝 {t.nickname}
+            <div className="text-xs truncate mb-1 flex items-center gap-1" style={{ color: "var(--color-muted)" }}>
+              <AppIcon name="note" size="xs" />
+              <span className="truncate">{t.nickname}</span>
             </div>
           )}
 
@@ -223,14 +225,16 @@ export default function TrackingCard({
           {/* Row 5: Times */}
           <div className="flex items-center gap-2 flex-wrap">
             {t.last_status_time && (
-              <span className="text-xs" style={{ color: "var(--color-muted)", opacity: 0.7 }}>
-                📅 {t.last_status_time}
+              <span className="inline-flex items-center gap-1 text-xs" style={{ color: "var(--color-muted)", opacity: 0.7 }}>
+                <AppIcon name="clock" size="xs" />
+                {t.last_status_time}
               </span>
             )}
             {checkedAgo && (
-              <span className="text-xs" style={{ color: "var(--color-muted)", opacity: 0.5 }}
+              <span className="inline-flex items-center gap-1 text-xs" style={{ color: "var(--color-muted)", opacity: 0.5 }}
                 title={`Tra cứu: ${t.last_checked_at}`}>
-                · 🔄 {checkedAgo}
+                <AppIcon name="refresh" size="xs" />
+                {checkedAgo}
               </span>
             )}
             {/* Days in transit */}
@@ -256,7 +260,7 @@ export default function TrackingCard({
               title="Làm mới"
               aria-label="Làm mới đơn"
             >
-              🔄
+              <AppIcon name="refresh" size="xs" />
             </button>
           )}
           {onEditNote && (
@@ -268,7 +272,7 @@ export default function TrackingCard({
               title="Sửa ghi chú"
               aria-label="Sửa ghi chú"
             >
-              ✏️
+              <AppIcon name="note" size="xs" />
             </button>
           )}
           <button
@@ -279,7 +283,7 @@ export default function TrackingCard({
             title="Xóa"
             aria-label="Xóa đơn"
           >
-            🗑
+            <AppIcon name="trash" size="xs" />
           </button>
         </div>
       </div>
@@ -291,7 +295,7 @@ export default function TrackingCard({
           style={{ background: "#FEE2E2", color: "#DC2626" }}
           title={`Đơn này đã ${days} ngày chưa được giao`}
         >
-          ⚠
+          <AppIcon name="warning" size="xs" />
         </div>
       )}
     </div>

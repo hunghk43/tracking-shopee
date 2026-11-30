@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
 import { isStatusCancelled, isStatusReturned } from "@/lib/tracker";
 
+import AppIcon from "@/components/AppIcon";
 import StatsBar from "@/components/StatsBar";
 import TrackingCard from "@/components/TrackingCard";
 import TrackingDetail from "@/components/TrackingDetail";
@@ -473,7 +474,7 @@ export default function HomePage() {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--color-bg)" }}>
         <div className="flex flex-col items-center gap-3">
-          <div className="text-4xl">📦</div>
+          <AppIcon name="package" size="lg" tile tone="shopee" />
           <div className="w-6 h-6 border-2 rounded-full animate-spin"
             style={{ borderColor: "rgba(59,130,246,0.2)", borderTopColor: "var(--color-accent-blue)" }} />
         </div>
@@ -529,7 +530,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           {/* Logo */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="text-xl shrink-0">📦</span>
+            <AppIcon name="package" size="md" tile tone="shopee" />
             <div className="min-w-0">
               <div className="text-sm font-bold leading-none" style={{ color: "var(--color-shopee)" }}>Vận đơn</div>
               <div className="flex items-center gap-1.5 mt-0.5">
@@ -563,7 +564,8 @@ export default function HomePage() {
               }}
               aria-label="Thông báo"
             >
-              🔔 <span>Thông báo</span>
+              <AppIcon name="bell" size="sm" />
+              <span>Thông báo</span>
             </button>
 
             <button
@@ -572,7 +574,8 @@ export default function HomePage() {
               style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-secondary)" }}
               aria-label="Tra cứu nhanh"
             >
-              🔍 <span>Tra nhanh</span>
+              <AppIcon name="search" size="sm" />
+              <span>Tra nhanh</span>
             </button>
 
             <button
@@ -582,7 +585,7 @@ export default function HomePage() {
               style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-secondary)" }}
               aria-label="Tải lại dữ liệu"
             >
-              🔄
+              <AppIcon name="refresh" size="sm" className={refreshing ? "animate-spin" : ""} />
             </button>
 
             {user?.email?.toLowerCase() === (process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "hoangkimhung2004@gmail.com").toLowerCase() && (
@@ -593,7 +596,8 @@ export default function HomePage() {
                 aria-label="Admin Dashboard"
                 title="Admin Dashboard"
               >
-                🔐 Admin
+                <AppIcon name="shield" size="sm" />
+                Admin
               </button>
             )}
 
@@ -603,7 +607,8 @@ export default function HomePage() {
               className="btn-3d flex items-center justify-center gap-1.5 min-h-11 px-3.5 rounded-xl text-xs font-semibold disabled:opacity-40"
               aria-label="Thêm đơn mới"
             >
-              ➕ <span className="hidden sm:inline">Thêm</span>
+              <AppIcon name="plus" size="sm" />
+              <span className="hidden sm:inline">Thêm</span>
             </button>
 
             {/* User menu */}
@@ -636,7 +641,8 @@ export default function HomePage() {
                     style={{ color: "var(--color-secondary)" }}
                     role="menuitem"
                   >
-                    ⚙️ Cài đặt tài khoản
+                    <AppIcon name="settings" size="sm" />
+                    Cài đặt tài khoản
                   </button>
                   {user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL && (
                     <button
@@ -645,7 +651,8 @@ export default function HomePage() {
                       style={{ color: "var(--color-shopee)", borderTop: "1px solid var(--color-border)" }}
                       role="menuitem"
                     >
-                      🔐 Admin Dashboard
+                      <AppIcon name="shield" size="sm" />
+                      Admin Dashboard
                     </button>
                   )}
                   <button
@@ -654,7 +661,8 @@ export default function HomePage() {
                     style={{ color: "var(--color-accent-red)", borderTop: "1px solid var(--color-border)" }}
                     role="menuitem"
                   >
-                    🚪 Đăng xuất
+                    <AppIcon name="logout" size="sm" />
+                    Đăng xuất
                   </button>
                 </div>
               )}
@@ -678,10 +686,10 @@ export default function HomePage() {
               style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-secondary)" }}
             >
               <span
-                className="inline-block transition-transform duration-100"
+                className="inline-flex transition-transform duration-100"
                 style={{ transform: `rotate(${Math.min(180, (pullDistance / pullThreshold) * 180)}deg)` }}
               >
-                🔄
+                <AppIcon name="refresh" size="sm" />
               </span>
               {pullDistance >= pullThreshold ? "Thả để làm mới" : "Kéo để làm mới"}
             </div>
@@ -715,8 +723,8 @@ export default function HomePage() {
           <div className={`${showPanel ? "hidden lg:block lg:w-[380px] xl:w-[420px] shrink-0" : "w-full"}`}>
             {/* SearchBar */}
             <div className="relative mb-3">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm pointer-events-none" style={{ color: "var(--color-muted)" }}>
-                🔍
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--color-muted)" }}>
+                <AppIcon name="search" size="sm" />
               </span>
               <input
                 type="text"
@@ -763,10 +771,10 @@ export default function HomePage() {
                 style={{ color: "var(--color-secondary)" }}
                 aria-label="Sắp xếp đơn hàng"
               >
-                <option value="default">📦 Mặc định</option>
-                <option value="updated">🔄 Mới cập nhật</option>
-                <option value="created">🕐 Mới thêm</option>
-                <option value="nickname">🔤 Tên A-Z</option>
+                <option value="default">Mặc định</option>
+                <option value="updated">Mới cập nhật</option>
+                <option value="created">Mới thêm</option>
+                <option value="nickname">Tên A-Z</option>
               </select>
 
               {filter === "delivered" && stats.delivered > 0 && (
@@ -816,15 +824,15 @@ export default function HomePage() {
             ) : sortedTrackings.length === 0 ? (
               stats.total === 0 ? (
                 <EmptyState
-                  illustration="📦"
+                  illustration="package"
                   headline="Chưa có đơn nào"
                   subtext="Thêm mã vận đơn đầu tiên để bắt đầu theo dõi hành trình giao hàng."
-                  cta={{ label: "➕ Thêm đơn đầu tiên", onClick: () => setAddModal(true) }}
-                  secondaryCta={{ label: "🔍 Tra cứu nhanh", onClick: () => setQuickTrackModal(true), variant: "secondary" }}
+                  cta={{ label: "Thêm đơn đầu tiên", onClick: () => setAddModal(true) }}
+                  secondaryCta={{ label: "Tra cứu nhanh", onClick: () => setQuickTrackModal(true), variant: "secondary" }}
                 />
               ) : (
                 <EmptyState
-                  illustration="🔍"
+                  illustration="search"
                   headline={searchQuery ? `Không tìm thấy "${searchQuery}"` : "Không có đơn trong bộ lọc này"}
                   subtext={searchQuery ? "Thử tìm với mã vận đơn, ghi chú hoặc trạng thái khác." : "Chuyển sang bộ lọc khác để xem đơn hàng."}
                   cta={searchQuery
@@ -842,8 +850,8 @@ export default function HomePage() {
                     className={`tracking-row group relative rounded-xl cursor-pointer ${i < 8 ? "fade-in" : ""} ${updatedIds.has(t.id) ? "tracking-updated" : ""}`}
                     style={{
                       animationDelay: i < 8 ? `${i * 30}ms` : undefined,
-                      background: selectedTracking?.id === t.id ? "rgba(37,99,235,0.06)" : "var(--color-card)",
-                      border: `1px solid ${selectedTracking?.id === t.id ? "rgba(37,99,235,0.45)" : "var(--color-border)"}`,
+                      background: selectedTracking?.id === t.id ? "#FFF1EE" : "var(--color-card)",
+                      border: `1px solid ${selectedTracking?.id === t.id ? "var(--color-shopee)" : "var(--color-border)"}`,
                       boxShadow: selectedTracking?.id === t.id ? "var(--shadow-panel)" : undefined,
                     }}
                     onClick={() => {
@@ -885,13 +893,11 @@ export default function HomePage() {
           {showPanel && (
             <div
               ref={detailPanelRef}
-              className="surface-float flex-1 min-w-0 w-full lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-76px)] rounded-2xl overflow-visible lg:overflow-hidden lg:slide-in-right slide-in-up"
+              className="surface-float flex-1 min-w-0 w-full max-lg:min-h-[calc(100vh-140px)] rounded-2xl overflow-visible lg:sticky lg:top-[60px] lg:flex lg:flex-col lg:h-[calc(100vh-76px)] lg:max-h-[calc(100vh-76px)] lg:overflow-hidden lg:slide-in-right slide-in-up"
               style={{
                 background: "var(--color-surface)",
                 border: "1px solid var(--color-border)",
                 boxShadow: "var(--shadow-panel)",
-                // On mobile: enough height to show all content without needing outer scroll
-                minHeight: "calc(100vh - 140px)",
               }}
             >
               <TrackingDetail

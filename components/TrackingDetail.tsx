@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { Tracking, TrackResult } from "@/types";
 import { carrierDisplay } from "@/lib/tracker";
+import { buildRouteSummary } from "@/lib/routeSummary";
+import AppIcon from "./AppIcon";
+import RouteBoard from "./RouteBoard";
 import StatusBadge from "./StatusBadge";
 import SpxProgressBar from "./SpxProgressBar";
 import { GhnOfficialNotice, openGhnTracking } from "./GhnVerifyFields";
@@ -150,33 +153,37 @@ function Timeline({ events }: { events: HistoryEvent[] }) {
                 {/* Reason */}
                 {h.reason && (
                   <div className="text-xs mt-0.5 flex items-center gap-1" style={{ color: "var(--color-accent-yellow)" }}>
-                    ⚠️ {h.reason}
+                    <AppIcon name="warning" size="xs" />
+                    {h.reason}
                   </div>
                 )}
 
                 {/* Location */}
                 {h.location && (
-                  <div className="text-xs mt-0.5" style={{ color: "var(--color-muted)" }}>
-                    📍 {h.location}
+                  <div className="text-xs mt-0.5 flex items-center gap-1" style={{ color: "var(--color-muted)" }}>
+                    <AppIcon name="pin" size="xs" />
+                    {h.location}
                   </div>
                 )}
 
                 {/* Next location (SPX) */}
                 {h.next_location && (
                   <div className="flex items-center gap-1 mt-0.5">
-                    <span className="text-xs" style={{ color: "var(--color-muted)", opacity: 0.6 }}>
-                      ➡️ {h.next_location}
+                    <span className="inline-flex items-center gap-1 text-xs" style={{ color: "var(--color-muted)", opacity: 0.75 }}>
+                      <AppIcon name="arrowLeft" size="xs" className="rotate-180" />
+                      {h.next_location}
                     </span>
                     {h.next_lat && h.next_lng && (
                       <a
                         href={`https://www.google.com/maps?q=${h.next_lat},${h.next_lng}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs transition-colors hover:opacity-80"
+                        className="inline-flex items-center gap-1 text-xs transition-colors hover:opacity-80"
                         style={{ color: "var(--color-accent-blue)" }}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        🗺 Maps
+                        <AppIcon name="map" size="xs" />
+                        Mở Maps
                       </a>
                     )}
                   </div>
@@ -192,8 +199,18 @@ function Timeline({ events }: { events: HistoryEvent[] }) {
                       color: "var(--color-muted)",
                     }}
                   >
-                    {h.time && <span>🕐 {h.time}</span>}
-                    {h.location && <span className="ml-2">📍 {h.location}</span>}
+                    {h.time && (
+                      <span className="inline-flex items-center gap-1">
+                        <AppIcon name="clock" size="xs" />
+                        {h.time}
+                      </span>
+                    )}
+                    {h.location && (
+                      <span className="ml-2 inline-flex items-center gap-1">
+                        <AppIcon name="pin" size="xs" />
+                        {h.location}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
@@ -220,12 +237,17 @@ export default function TrackingDetail({
   const [editingNote, setEditingNote] = useState(false);
   const [noteInput, setNoteInput] = useState(tracking.nickname || "");
   const [copied, setCopied] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   const t = tracking;
   const displayId = t.display_id || 0;
   const late = isLateParcelf(t);
   const days = daysSince(t.created_at);
   const isGhn = t.carrier === "ghn";
+
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [tracking.id]);
 
   // Tự tra SPX khi mở đơn. GHN mở trang chính thức, không gọi API.
   useEffect(() => {
@@ -248,9 +270,10 @@ export default function TrackingDetail({
   };
 
   const orderInfo = result?.order_info as Record<string, string> | undefined;
+  const routeSummary = buildRouteSummary(t, result);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       {/* ── Header ─────────────────────────────────────────── */}
       <div
         className="detail-toolbar flex flex-wrap items-center justify-between gap-2 px-3 py-2 shrink-0 lg:px-4"
@@ -260,12 +283,12 @@ export default function TrackingDetail({
           {!hideActions && (
             <button
               onClick={onClose}
-              className="min-h-11 px-3 rounded-xl text-sm font-semibold flex items-center transition-colors hover:opacity-80 lg:min-h-0 lg:h-8 lg:px-2 lg:text-xl lg:font-normal"
+              className="min-h-11 px-3 rounded-xl text-sm font-semibold flex items-center gap-1 transition-colors hover:opacity-80 lg:min-h-0 lg:h-8 lg:px-2 lg:text-xl lg:font-normal"
               style={{ color: "var(--color-primary)", background: "var(--color-card)", boxShadow: "var(--shadow-card)" }}
               aria-label="Quay lại danh sách"
             >
-              <span className="lg:hidden">← Danh sách</span>
-              <span className="hidden lg:inline">←</span>
+              <AppIcon name="arrowLeft" size="sm" />
+              <span className="lg:hidden">Danh sách</span>
             </button>
           )}
           <div>
@@ -301,7 +324,7 @@ export default function TrackingDetail({
               {loading ? (
                 <span className="w-3.5 h-3.5 border-2 border-t-blue-400 rounded-full animate-spin" style={{ borderColor: "rgba(59,130,246,0.3)", borderTopColor: "var(--color-accent-blue)" }} />
               ) : (
-                "🔄"
+                <AppIcon name="refresh" size="xs" />
               )}
               {isGhn ? "Mở trang GHN" : "Tra cứu"}
             </button>
@@ -311,14 +334,17 @@ export default function TrackingDetail({
               style={{ background: "rgba(239,68,68,0.08)", color: "var(--color-accent-red)", border: "1px solid rgba(239,68,68,0.15)" }}
               aria-label="Xóa đơn hàng"
             >
-              🗑
+              <AppIcon name="trash" size="xs" />
             </button>
           </div>
         )}
       </div>
 
       {/* ── Body ───────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div
+        ref={bodyRef}
+        className="detail-scroll p-4 space-y-4 max-lg:overflow-visible lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+      >
 
         {isGhn && <GhnOfficialNotice code={t.tracking_code} />}
 
@@ -332,7 +358,7 @@ export default function TrackingDetail({
             }}
             role="alert"
           >
-            <span className="text-lg shrink-0">⚠️</span>
+            <AppIcon name="warning" size="sm" tile tone="red" />
             <div>
               <p className="text-sm font-semibold" style={{ color: "var(--color-accent-red)" }}>
                 Đơn hàng có thể bị trễ
@@ -372,7 +398,10 @@ export default function TrackingDetail({
                 }}
                 aria-label="Copy mã vận đơn"
               >
-                {copied ? "✓ Copied" : "📋 Copy"}
+                <span className="inline-flex items-center gap-1">
+                  <AppIcon name={copied ? "check" : "copy"} size="xs" />
+                  {copied ? "Đã copy" : "Copy"}
+                </span>
               </button>
             </div>
           </div>
@@ -433,7 +462,7 @@ export default function TrackingDetail({
                   style={{ color: "var(--color-muted)" }}
                   aria-label="Chỉnh sửa ghi chú"
                 >
-                  ✏️
+                  <AppIcon name="note" size="xs" />
                 </button>
               </div>
             )}
@@ -456,6 +485,8 @@ export default function TrackingDetail({
           <>
             {result.ok ? (
               <>
+                {routeSummary && <RouteBoard summary={routeSummary} />}
+
                 {/* SPX shopee order ID */}
                 {t.carrier === "spx" && result.shopee_order_id && (
                   <div
@@ -463,7 +494,10 @@ export default function TrackingDetail({
                     style={{ background: "rgba(249,115,22,0.06)", border: "1px solid rgba(249,115,22,0.2)" }}
                   >
                     <div>
-                      <div className="text-xs mb-0.5" style={{ color: "var(--color-muted)" }}>🛍 Mã đơn Shopee</div>
+                      <div className="text-xs mb-0.5 inline-flex items-center gap-1" style={{ color: "var(--color-muted)" }}>
+                        <AppIcon name="package" size="xs" />
+                        Mã đơn Shopee
+                      </div>
                       <div className="text-sm font-mono select-all" style={{ color: "#FB923C" }}>
                         {result.shopee_order_id}
                       </div>
@@ -474,7 +508,10 @@ export default function TrackingDetail({
                       style={{ color: "#FB923C", background: "rgba(249,115,22,0.1)" }}
                       aria-label="Copy mã đơn Shopee"
                     >
-                      📋 Copy
+                      <span className="inline-flex items-center gap-1">
+                        <AppIcon name="copy" size="xs" />
+                        Copy
+                      </span>
                     </button>
                   </div>
                 )}
@@ -507,7 +544,7 @@ export default function TrackingDetail({
                 </div>
 
                 {/* Order info (GHN) */}
-                {orderInfo && (orderInfo.from_name || orderInfo.to_name) && (
+                {!routeSummary && orderInfo && (orderInfo.from_name || orderInfo.to_name) && (
                   <div
                     className="rounded-xl p-4 space-y-3"
                     style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
@@ -589,8 +626,9 @@ export default function TrackingDetail({
                 style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.25)" }}
                 role="alert"
               >
-                <div className="text-sm font-medium" style={{ color: "var(--color-accent-red)" }}>
-                  ⚠️ Tra cứu thất bại
+                <div className="text-sm font-medium inline-flex items-center gap-1.5" style={{ color: "var(--color-accent-red)" }}>
+                  <AppIcon name="warning" size="xs" />
+                  Tra cứu thất bại
                 </div>
                 <div className="text-xs mt-1" style={{ color: "rgba(239,68,68,0.7)" }}>
                   {result.error}
@@ -606,7 +644,9 @@ export default function TrackingDetail({
             className="rounded-xl p-6 text-center"
             style={{ background: "var(--color-card)", border: "1px solid var(--color-border)" }}
           >
-            <div className="text-3xl mb-3">📦</div>
+            <div className="mb-3 flex justify-center">
+              <AppIcon name="package" size="lg" tile tone="shopee" />
+            </div>
             <div className="text-sm mb-4" style={{ color: "var(--color-muted)" }}>
               Đang tra cứu thông tin đơn hàng…
             </div>

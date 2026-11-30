@@ -1,6 +1,7 @@
 "use client";
 
 import type { TrackingStats, FilterMode } from "@/types";
+import AppIcon, { type AppIconName, type IconTone } from "./AppIcon";
 
 interface Props {
   stats: TrackingStats;
@@ -12,11 +13,11 @@ interface CardConfig {
   key: FilterMode;
   label: string;
   field: keyof TrackingStats | null;
-  icon: string;
+  icon: AppIconName;
+  tone: Exclude<IconTone, "inherit">;
   accentColor: string;
   bgActive: string;
   borderActive: string;
-  iconBg: string;
   trendLabel: string;
 }
 
@@ -25,55 +26,55 @@ const CARDS: CardConfig[] = [
     key: "all",
     label: "Tất cả",
     field: "total",
-    icon: "📦",
+    icon: "package",
+    tone: "slate",
     accentColor: "#374151",
     bgActive: "#F9FAFB",
     borderActive: "#374151",
-    iconBg: "#F3F4F6",
     trendLabel: "đơn",
   },
   {
     key: "intransit",
     label: "Đang vận chuyển",
     field: "in_transit",
-    icon: "🚚",
+    icon: "truck",
+    tone: "blue",
     accentColor: "#2563EB",
     bgActive: "#EFF6FF",
     borderActive: "#2563EB",
-    iconBg: "#DBEAFE",
     trendLabel: "đang di chuyển",
   },
   {
     key: "delivered",
     label: "Đã giao",
     field: "delivered",
-    icon: "✅",
+    icon: "check",
+    tone: "green",
     accentColor: "#16A34A",
     bgActive: "#F0FDF4",
     borderActive: "#16A34A",
-    iconBg: "#DCFCE7",
     trendLabel: "đã nhận hàng",
   },
   {
     key: "returned",
     label: "Hoàn hàng",
     field: "returned",
-    icon: "↩️",
+    icon: "return",
+    tone: "yellow",
     accentColor: "#D97706",
     bgActive: "#FFFBEB",
     borderActive: "#D97706",
-    iconBg: "#FEF3C7",
     trendLabel: "đang hoàn",
   },
   {
     key: "cancelled",
     label: "Đã hủy",
     field: "cancelled",
-    icon: "❌",
+    icon: "cancel",
+    tone: "red",
     accentColor: "#DC2626",
     bgActive: "#FEF2F2",
     borderActive: "#DC2626",
-    iconBg: "#FEE2E2",
     trendLabel: "bị hủy",
   },
 ];
@@ -117,12 +118,7 @@ export default function StatsBar({ stats, filter, onFilter }: Props) {
             )}
 
             <span className="flex sm:hidden items-center gap-2 px-3 py-2.5 pr-5">
-              <span
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0"
-                style={{ background: card.iconBg, boxShadow: "var(--shadow-inset)" }}
-              >
-                {card.icon}
-              </span>
+              <AppIcon name={card.icon} size="sm" tile tone={card.tone} />
               <span
                 className="text-lg font-bold leading-none tabular-nums"
                 style={{ color: isActive ? card.accentColor : "var(--color-primary)" }}
@@ -138,12 +134,7 @@ export default function StatsBar({ stats, filter, onFilter }: Props) {
             </span>
 
             <span className="hidden sm:block p-4">
-              <span
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-lg mb-3"
-                style={{ background: card.iconBg, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7), var(--shadow-inset)" }}
-              >
-                {card.icon}
-              </span>
+              <AppIcon name={card.icon} size="md" tile tone={card.tone} className="mb-3" />
               <span
                 className="block text-2xl font-bold leading-none mb-1 tabular-nums"
                 style={{ color: isActive ? card.accentColor : "var(--color-primary)" }}

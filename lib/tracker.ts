@@ -18,6 +18,24 @@ function isDeliveredStatus(status: string): boolean {
   return DELIVERED_KEYWORDS.some((kw) => low.includes(kw));
 }
 
+/**
+ * Đọc lat hoặc lng từ object vị trí SPX.
+ *
+ * @param loc - current_location hoặc next_location.
+ * @param key - Trường tọa độ.
+ * @returns Chuỗi tọa độ, hoặc undefined khi trống.
+ */
+function readCoord(
+  loc: Record<string, unknown> | null,
+  key: "lat" | "lng",
+): string | undefined {
+  if (!loc) return undefined;
+  const raw = loc[key];
+  if (raw === undefined || raw === null) return undefined;
+  const text = String(raw).trim();
+  return text === "" ? undefined : text;
+}
+
 function fmtIso(isoStr: string | null | undefined): string | null {
   if (!isoStr) return null;
   try {
@@ -394,8 +412,10 @@ export async function trackSpx(code: string): Promise<TrackResult> {
                 (curLoc?.full_address as string) || "";
     const nextLocStr = (nextLoc?.full_address as string) ||
                        (nextLoc?.location_name as string) || "";
-    const nextLat = (nextLoc?.lat as string) || undefined;
-    const nextLng = (nextLoc?.lng as string) || undefined;
+    const nextLat = readCoord(nextLoc, "lat");
+    const nextLng = readCoord(nextLoc, "lng");
+    const curLat = readCoord(curLoc, "lat");
+    const curLng = readCoord(curLoc, "lng");
 
     // Lý do (nếu có, vd: "Không lấy kịp")
     const reason = (ev.reason_desc as string) || "";
@@ -405,8 +425,10 @@ export async function trackSpx(code: string): Promise<TrackResult> {
       status: desc,
       location: loc,
       next_location: nextLocStr || undefined,
-      next_lat: nextLat && nextLat !== "" ? nextLat : undefined,
-      next_lng: nextLng && nextLng !== "" ? nextLng : undefined,
+      next_lat: nextLat,
+      next_lng: nextLng,
+      current_lat: curLat,
+      current_lng: curLng,
       milestone_code: (ev.milestone_code as number) || undefined,
       reason: reason || undefined,
     });

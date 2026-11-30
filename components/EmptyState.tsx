@@ -1,5 +1,7 @@
 "use client";
 
+import AppIcon, { type AppIconName } from "./AppIcon";
+
 interface CTAButton {
   label: string;
   onClick: () => void;
@@ -7,7 +9,7 @@ interface CTAButton {
 }
 
 interface Props {
-  illustration?: string;       // emoji or string
+  illustration?: AppIconName;
   headline: string;
   subtext?: string;
   cta?: CTAButton;
@@ -16,7 +18,7 @@ interface Props {
 }
 
 export default function EmptyState({
-  illustration = "📦",
+  illustration = "package",
   headline,
   subtext,
   cta,
@@ -29,8 +31,13 @@ export default function EmptyState({
       role="status"
       aria-label={headline}
     >
-      <div className="text-5xl mb-4 select-none" aria-hidden="true">
-        {illustration}
+      <div className="mb-4" aria-hidden="true">
+        <AppIcon
+          name={illustration}
+          size="lg"
+          tile
+          tone={illustration === "search" ? "blue" : "shopee"}
+        />
       </div>
       <h3
         className="text-base font-semibold mb-1"
