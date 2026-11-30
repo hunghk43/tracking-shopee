@@ -170,6 +170,15 @@ export default function TrackingCard({
               {carrierDisplay(t.carrier)}
             </span>
             <StatusBadge tracking={t} size="sm" />
+            {t.carrier === "ghn" && (
+              <span
+                className="text-xs px-1.5 py-0.5 rounded font-medium"
+                style={{ background: "#F3F4F6", color: "#6B7280" }}
+                title="Đơn GHN không tự cập nhật và không có thông báo đẩy"
+              >
+                Không tự cập nhật
+              </span>
+            )}
 
             {/* Late warning badge */}
             {late && (

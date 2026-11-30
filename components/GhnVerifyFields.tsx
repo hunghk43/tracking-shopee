@@ -22,7 +22,7 @@ export function GhnOfficialNotice({
           Tra cứu GHN trên trang chính thức
         </p>
         <p className="text-xs mt-1" style={{ color: "var(--color-muted)" }}>
-          GHN chỉ xác minh số điện thoại và captcha tại donhang.ghn.vn. App lưu mã và ghi chú, không tự cập nhật hành trình GHN.
+          GHN chỉ xác minh trên donhang.ghn.vn. App không tự cập nhật hành trình và không gửi thông báo đẩy cho đơn GHN.
         </p>
       </div>
       <a

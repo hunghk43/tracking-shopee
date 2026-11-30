@@ -6,7 +6,7 @@ import type { Tracking, TrackingStats, TrackResult, FilterMode, Carrier } from "
 import { openGhnTracking } from "@/components/GhnVerifyFields";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/useToast";
-import { isStatusCancelledOrReturned } from "@/lib/tracker";
+import { isStatusCancelled, isStatusReturned } from "@/lib/tracker";
 
 import StatsBar from "@/components/StatsBar";
 import TrackingCard from "@/components/TrackingCard";
@@ -117,6 +117,7 @@ export default function HomePage() {
   const [trackings, setTrackings] = useState<Tracking[]>([]);
   const [stats, setStats] = useState<TrackingStats>({ total: 0, in_transit: 0, delivered: 0, cancelled: 0, returned: 0 });
   const [filter, setFilter] = useState<FilterMode>("all");
+  const [carrierFilter, setCarrierFilter] = useState<"all" | "ghn" | "spx">("all");
   const [dataLoading, setDataLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [addModal, setAddModal] = useState(false);
@@ -125,7 +126,7 @@ export default function HomePage() {
   const [selectedTracking, setSelectedTracking] = useState<Tracking | null>(null);
   const [detailResult, setDetailResult] = useState<TrackResult | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [bulkDeleteType, setBulkDeleteType] = useState<"delivered" | "cancelled" | null>(null);
+  const [bulkDeleteType, setBulkDeleteType] = useState<"delivered" | "cancelled" | "returned" | null>(null);
   const [bulkDeleteLoading, setBulkDeleteLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -199,7 +200,8 @@ export default function HomePage() {
         const status = await res.json();
         if (!status.last_checked_at) return;
         const minutesSinceLastCheck = (Date.now() - new Date(status.last_checked_at).getTime()) / 60000;
-        if (minutesSinceLastCheck >= 8 && status.active_count > 0) {
+        const interval = Number(status.interval_minutes) || 15;
+        if (minutesSinceLastCheck >= interval + 3 && status.active_count > 0) {
           const cronRes = await fetch("/api/cron/check-trackings");
           if (cronRes.ok) await loadData(true);
         }
@@ -215,6 +217,7 @@ export default function HomePage() {
 
   /* ── Filtering & sorting ──────────────────────────────────── */
   const filteredTrackings = trackings.filter((t) => {
+    if (carrierFilter !== "all" && t.carrier !== carrierFilter) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       if (
@@ -224,14 +227,15 @@ export default function HomePage() {
       ) return false;
     }
     const s = (t.last_status || "").toLowerCase();
+    const delivered = t.is_delivered || s.includes("giao hàng thành công") || s.includes("delivered");
     if (filter === "intransit") {
-      return !!s && !t.is_delivered &&
-        !s.includes("giao hàng thành công") && !s.includes("delivered") &&
-        !s.includes("huỷ") && !s.includes("hủy") && !s.includes("cancel") &&
-        !s.includes("hoàn") && !s.includes("trả về") && !s.includes("return");
+      return !!s && !delivered && !isStatusCancelled(t.last_status) && !isStatusReturned(t.last_status);
     }
-    if (filter === "delivered") return t.is_delivered || s.includes("giao hàng thành công") || s.includes("delivered");
-    if (filter === "cancelled") return isStatusCancelledOrReturned(t.last_status);
+    if (filter === "delivered") return delivered;
+    if (filter === "cancelled") return !delivered && isStatusCancelled(t.last_status);
+    if (filter === "returned") {
+      return !delivered && !isStatusCancelled(t.last_status) && isStatusReturned(t.last_status);
+    }
     return true;
   });
 
@@ -306,7 +310,7 @@ export default function HomePage() {
       setStats(data.stats || {});
       markUpdated();
       if (selectedTracking?.id === t.id) { setSelectedTracking(null); setDetailResult(null); }
-      addToastWithAction("info", `Đã xóa đơn #${t.display_id}`, t.nickname || t.tracking_code, {
+      addToastWithAction("info", `Đã ẩn đơn #${t.display_id}`, t.nickname || t.tracking_code, {
         label: "↩ Hoàn tác",
         onClick: async () => {
           try {
@@ -337,7 +341,7 @@ export default function HomePage() {
         )
       );
       await loadData(true);
-      addToast("success", `Đã xóa ${checkedTrackings.length} đơn`);
+      addToast("success", `Đã ẩn ${checkedTrackings.length} đơn`);
       clearSelection();
     } catch (e) { addToast("error", "Xóa thất bại", String(e)); }
     finally { setBulkDeleteCheckedLoading(false); setShowBulkDeleteConfirm(false); }
@@ -379,7 +383,7 @@ export default function HomePage() {
     } catch (e) { addToast("error", "Lỗi kết nối", String(e)); }
   }
 
-  async function handleBulkDelete(type: "delivered" | "cancelled") {
+  async function handleBulkDelete(type: "delivered" | "cancelled" | "returned") {
     setBulkDeleteLoading(true);
     try {
       const res = await fetch("/api/trackings/bulk-delete", {
@@ -389,7 +393,7 @@ export default function HomePage() {
       });
       const data = await res.json();
       if (!res.ok) { addToast("error", "Xóa thất bại", data.error); return; }
-      addToast("success", `Đã xóa ${data.count} đơn`);
+      addToast("success", `Đã ẩn ${data.count} đơn`);
       setTrackings(data.trackings || []);
       setStats(data.stats || {});
       markUpdated();
@@ -426,8 +430,8 @@ export default function HomePage() {
       {/* Bulk delete confirmation for checked items */}
       <DeleteConfirmModal
         open={showBulkDeleteConfirm}
-        title={`Xóa ${checkedTrackings.length} đơn đã chọn?`}
-        message="Tất cả đơn đã chọn sẽ bị xóa vĩnh viễn"
+        title={`Ẩn ${checkedTrackings.length} đơn đã chọn?`}
+        message="Đơn ẩn khỏi danh sách. Thêm lại cùng mã để hiện lại."
         onConfirm={handleDeleteChecked}
         onCancel={() => setShowBulkDeleteConfirm(false)}
         loading={bulkDeleteCheckedLoading}
@@ -436,8 +440,14 @@ export default function HomePage() {
       {/* Bulk delete by filter */}
       <DeleteConfirmModal
         open={!!bulkDeleteType}
-        title={bulkDeleteType === "delivered" ? `Xóa ${stats.delivered} đơn đã giao?` : `Xóa ${stats.cancelled + stats.returned} đơn hủy/hoàn?`}
-        message="Toàn bộ đơn trong bộ lọc hiện tại sẽ bị xóa"
+        title={
+          bulkDeleteType === "delivered"
+            ? `Ẩn ${stats.delivered} đơn đã giao?`
+            : bulkDeleteType === "returned"
+              ? `Ẩn ${stats.returned} đơn hoàn?`
+              : `Ẩn ${stats.cancelled} đơn đã hủy?`
+        }
+        message="Đơn ẩn khỏi danh sách. Thêm lại cùng mã để hiện lại."
         onConfirm={() => bulkDeleteType && handleBulkDelete(bulkDeleteType)}
         onCancel={() => setBulkDeleteType(null)}
         loading={bulkDeleteLoading}
@@ -660,6 +670,18 @@ export default function HomePage() {
             {/* Filter row: sort + bulk delete */}
             <div className="flex gap-2 mb-3 flex-wrap">
               <select
+                value={carrierFilter}
+                onChange={(e) => setCarrierFilter(e.target.value as "all" | "ghn" | "spx")}
+                className="rounded-xl px-2.5 py-2 text-xs focus:outline-none cursor-pointer transition-all"
+                style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-secondary)" }}
+                aria-label="Lọc theo hãng"
+              >
+                <option value="all">Tất cả hãng</option>
+                <option value="ghn">GHN</option>
+                <option value="spx">SPX</option>
+              </select>
+
+              <select
                 value={sortMode}
                 onChange={(e) => setSortMode(e.target.value as typeof sortMode)}
                 className="rounded-xl px-2.5 py-2 text-xs focus:outline-none cursor-pointer transition-all"
@@ -678,16 +700,25 @@ export default function HomePage() {
                   className="px-3 py-2 rounded-xl text-xs font-medium transition-all hover:opacity-80"
                   style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", color: "var(--color-accent-red)" }}
                 >
-                  🗑 Xóa tất cả đã giao
+                  Ẩn tất cả đã giao
                 </button>
               )}
-              {filter === "cancelled" && (stats.cancelled + stats.returned) > 0 && (
+              {filter === "cancelled" && stats.cancelled > 0 && (
                 <button
                   onClick={() => setBulkDeleteType("cancelled")}
                   className="px-3 py-2 rounded-xl text-xs font-medium transition-all hover:opacity-80"
                   style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", color: "var(--color-accent-red)" }}
                 >
-                  🗑 Xóa tất cả hủy/hoàn
+                  Ẩn tất cả đã hủy
+                </button>
+              )}
+              {filter === "returned" && stats.returned > 0 && (
+                <button
+                  onClick={() => setBulkDeleteType("returned")}
+                  className="px-3 py-2 rounded-xl text-xs font-medium transition-all hover:opacity-80"
+                  style={{ background: "rgba(217,119,6,0.08)", border: "1px solid rgba(217,119,6,0.25)", color: "var(--color-accent-yellow)" }}
+                >
+                  Ẩn tất cả hoàn hàng
                 </button>
               )}
             </div>
@@ -697,6 +728,7 @@ export default function HomePage() {
               <p className="text-xs mb-2 px-1" style={{ color: "var(--color-muted)", opacity: 0.6 }}>
                 {sortedTrackings.length} đơn
                 {searchQuery ? ` · "${searchQuery}"` : ""}
+                {carrierFilter !== "all" ? ` · ${carrierFilter.toUpperCase()}` : ""}
                 {sortMode !== "default" ? ` · ${sortMode === "updated" ? "mới cập nhật" : sortMode === "created" ? "mới thêm" : "A-Z"}` : ""}
               </p>
             )}

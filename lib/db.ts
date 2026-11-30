@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tracking, TrackingStats } from "@/types";
+import { isStatusCancelled, isStatusReturned } from "@/lib/tracker";
 
 export async function dbCountActive(
   sb: SupabaseClient,
@@ -300,29 +301,24 @@ export async function dbArchiveDelivered(
   return toArchive.length;
 }
 
-export async function dbArchiveCancelledReturned(
+async function dbArchiveByStatus(
   sb: SupabaseClient,
-  userId: string
+  userId: string,
+  kind: "cancelled" | "returned",
 ): Promise<number> {
   const { data } = await sb
     .from("trackings")
-    .select("id, last_status")
+    .select("id, last_status, is_delivered")
     .eq("user_id", userId)
     .eq("is_archived", false);
 
   if (!data) return 0;
 
   const toArchive = data
-    .filter((t: { id: string; last_status: string | null }) => {
-      const s = (t.last_status || "").toLowerCase();
-      return (
-        s.includes("huỷ") ||
-        s.includes("hủy") ||
-        s.includes("cancel") ||
-        s.includes("hoàn") ||
-        s.includes("trả về") ||
-        s.includes("return")
-      );
+    .filter((t: { id: string; last_status: string | null; is_delivered: boolean }) => {
+      if (t.is_delivered) return false;
+      if (kind === "cancelled") return isStatusCancelled(t.last_status);
+      return !isStatusCancelled(t.last_status) && isStatusReturned(t.last_status);
     })
     .map((t: { id: string }) => t.id);
 
@@ -334,6 +330,20 @@ export async function dbArchiveCancelledReturned(
     .in("id", toArchive);
 
   return toArchive.length;
+}
+
+export async function dbArchiveCancelled(
+  sb: SupabaseClient,
+  userId: string,
+): Promise<number> {
+  return dbArchiveByStatus(sb, userId, "cancelled");
+}
+
+export async function dbArchiveReturned(
+  sb: SupabaseClient,
+  userId: string,
+): Promise<number> {
+  return dbArchiveByStatus(sb, userId, "returned");
 }
 
 export async function dbAutoArchiveOld(

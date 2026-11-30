@@ -72,4 +72,4 @@ export interface PushSubscriptionPayload {
   };
 }
 
-export type FilterMode = "all" | "intransit" | "delivered" | "cancelled";
+export type FilterMode = "all" | "intransit" | "delivered" | "returned" | "cancelled";

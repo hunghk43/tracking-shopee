@@ -476,14 +476,16 @@ export function isStatusDone(
   );
 }
 
-export function isStatusCancelledOrReturned(status: string | null): boolean {
+export function isStatusCancelled(status: string | null): boolean {
   const s = (status || "").toLowerCase();
-  return (
-    s.includes("huỷ") ||
-    s.includes("hủy") ||
-    s.includes("cancel") ||
-    s.includes("hoàn") ||
-    s.includes("trả về") ||
-    s.includes("return")
-  );
+  return s.includes("huỷ") || s.includes("hủy") || s.includes("cancel");
+}
+
+export function isStatusReturned(status: string | null): boolean {
+  const s = (status || "").toLowerCase();
+  return s.includes("hoàn") || s.includes("trả về") || s.includes("return");
+}
+
+export function isStatusCancelledOrReturned(status: string | null): boolean {
+  return isStatusCancelled(status) || isStatusReturned(status);
 }
