@@ -212,7 +212,7 @@ export default function PushNotificationBtn({ userId, onToast }: Props) {
         disabled={loading}
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80 disabled:opacity-50"
         style={{ background: "rgba(22,163,74,0.08)", border: "1px solid rgba(22,163,74,0.25)", color: "var(--color-accent-green)" }}
-        title="Click để tắt thông báo"
+        title="Thông báo chỉ khi đơn SPX đổi trạng thái. Bấm để tắt."
       >
         {loading
           ? <span className="w-3.5 h-3.5 border-2 rounded-full animate-spin" style={{ borderColor: "rgba(22,163,74,0.3)", borderTopColor: "var(--color-accent-green)" }} />
@@ -255,7 +255,7 @@ export default function PushNotificationBtn({ userId, onToast }: Props) {
       disabled={loading}
       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80 disabled:opacity-50"
       style={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-secondary)" }}
-      title="Bật thông báo khi đơn có cập nhật"
+      title="Bật thông báo khi đơn SPX đổi trạng thái. Đơn GHN không tự cập nhật."
     >
       {loading
         ? <span className="w-3.5 h-3.5 border-2 rounded-full animate-spin" style={{ borderColor: "rgba(107,114,128,0.3)", borderTopColor: "var(--color-muted)" }} />

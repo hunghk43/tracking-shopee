@@ -55,6 +55,17 @@ const CARDS: CardConfig[] = [
     trendLabel: "đã nhận hàng",
   },
   {
+    key: "returned",
+    label: "Hoàn hàng",
+    field: "returned",
+    icon: "↩️",
+    accentColor: "#D97706",
+    bgActive: "#FFFBEB",
+    borderActive: "#D97706",
+    iconBg: "#FEF3C7",
+    trendLabel: "đang hoàn",
+  },
+  {
     key: "cancelled",
     label: "Đã hủy",
     field: "cancelled",
@@ -69,14 +80,13 @@ const CARDS: CardConfig[] = [
 
 export default function StatsBar({ stats, filter, onFilter }: Props) {
   const getCount = (card: CardConfig) => {
-    if (card.key === "cancelled") return stats.cancelled + stats.returned;
     if (card.field) return stats[card.field] as number;
     return 0;
   };
 
   return (
     <div
-      className="grid grid-cols-2 md:grid-cols-4 gap-3"
+      className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"
       role="group"
       aria-label="Bộ lọc theo trạng thái"
     >
